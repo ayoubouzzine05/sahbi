@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sahbi/core/theme.dart';
+import 'package:sahbi/features/face/face_act.dart';
 import 'package:sahbi/features/face/robot_face.dart';
 import 'package:sahbi/features/personality/emotion.dart';
 
@@ -31,6 +32,30 @@ void main() {
       await expectLater(
         find.byType(RobotFace),
         matchesGoldenFile('goldens/face_${e.name}.png'),
+      );
+    });
+  }
+
+  // Every face scene, frozen mid-way (t = 0.5): props, eye shapes, overlay.
+  for (final a in FaceAct.values) {
+    testWidgets('act ${a.name}', (t) async {
+      await t.binding.setSurfaceSize(const Size(240, 240));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await t.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ColoredBox(
+            color: SahbiColors.background,
+            child: RobotFace(
+              animate: false,
+              inputs: FaceInputs(act: a, previewActT: 0.5),
+            ),
+          ),
+        ),
+      );
+      await expectLater(
+        find.byType(RobotFace),
+        matchesGoldenFile('goldens/act_${a.name}.png'),
       );
     });
   }

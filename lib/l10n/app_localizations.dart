@@ -2036,6 +2036,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Short remarks, riddles and games, with cooldowns (never in quiet hours).'**
   String get behaviorSubtitle;
+
+  /// No description provided for @calmModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm mode'**
+  String get calmModeTitle;
+
+  /// No description provided for @calmModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No talking on its own, eyes (camera) closed, fewer animations. Answers when you call it.'**
+  String get calmModeSubtitle;
+
+  /// No description provided for @calmModeEyesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm mode is on: the eyes stay closed.'**
+  String get calmModeEyesHint;
+
+  /// No description provided for @calmModeTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get calmModeTurnOff;
+
+  /// No description provided for @motionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot motion'**
+  String get motionTitle;
+
+  /// No description provided for @motionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets a connected robot with motors move. Safety stops live in the robot.'**
+  String get motionSubtitle;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

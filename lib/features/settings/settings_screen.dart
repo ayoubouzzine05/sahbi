@@ -191,6 +191,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
+            // ---- Calm mode (one switch for a quiet robot)
+            const SizedBox(height: 12),
+            ZelligeCard(
+              child: SwitchListTile(
+                key: const Key('calm_switch'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.nightlight_outlined),
+                title: Text(l.calmModeTitle),
+                subtitle: Text(
+                  l.calmModeSubtitle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: s.calmMode,
+                onChanged: (v) => _set((x) => x.copyWith(calmMode: v)),
+              ),
+            ),
+
             // ---- Language
             _section(l.secLanguage),
             ZelligeCard(
@@ -716,6 +733,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push('/settings/robot'),
                     ),
+                  if (s.robotExperimental)
+                    SwitchListTile(
+                      key: const Key('motion_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.motionTitle),
+                      subtitle: Text(
+                        l.motionSubtitle,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: s.motionEnabled,
+                      onChanged: (v) =>
+                          _set((x) => x.copyWith(motionEnabled: v)),
+                    ),
                 ],
               ),
             ),
@@ -740,8 +770,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ).showSnackBar(SnackBar(content: Text(l.debugUnlocked)));
                     },
                   ),
-                  if (_showTech)
+                  if (_showTech || AppConfig.personal)
                     ListTile(
+                      key: const Key('debug_tile'),
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.bug_report_outlined),
                       title: Text(l.debugTitle),

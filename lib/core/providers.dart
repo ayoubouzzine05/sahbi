@@ -14,6 +14,9 @@ import '../features/music/music_controller.dart';
 import '../features/music/youtube_controller.dart';
 import '../features/music/music_models.dart';
 import '../features/behavior/behavior_models.dart';
+import '../features/body/body_hub.dart';
+import '../features/body/body_sync.dart';
+import '../features/body/phone_body.dart';
 import '../features/behavior/initiative_scheduler.dart';
 import '../features/behavior/mimo_behavior_engine.dart';
 import '../features/games/game_session.dart';
@@ -41,11 +44,14 @@ import '../features/voice/mic_permission.dart';
 import '../features/voice/voice_controller.dart';
 import '../features/voice/voice_types.dart';
 import '../features/voice/wake_name.dart';
+import 'action_log.dart';
 import 'backend_client.dart';
 import 'connectivity.dart';
 import 'error_log.dart';
 import 'hardware_guard.dart';
+import 'latency_tracer.dart';
 import 'platform_bridge.dart';
+import 'robot_body.dart';
 
 /// Must be overridden in main() / tests.
 final sharedPrefsProvider = Provider<SharedPreferences>(
@@ -208,7 +214,84 @@ final voiceControllerProvider = ChangeNotifierProvider<VoiceController>((ref) {
     },
     log: ref.read(errorLogProvider),
     onDuckMusic: music.duck,
+  )..tracer = ref.read(latencyTracerProvider);
+});
+
+/// Debug: where the time goes between the user's last word and MIMO's
+/// first sound.
+final ChangeNotifierProvider<LatencyTracer> latencyTracerProvider =
+    ChangeNotifierProvider<LatencyTracer>((ref) => LatencyTracer());
+
+/// The last 50 brain / command / body actions (Debug screen).
+final ChangeNotifierProvider<ActionLog> actionLogProvider =
+    ChangeNotifierProvider<ActionLog>((ref) => ActionLog());
+
+/// The body the brain talks to: the phone, plus a robot over BLE / Wi-Fi
+/// when one is connected. Motors only move when the owner allowed motion.
+final ChangeNotifierProvider<BodyHub> bodyHubProvider =
+    ChangeNotifierProvider<BodyHub>((ref) {
+      bool allowed(AppSettings s) => s.motionEnabled && !s.calmMode;
+      final hub = BodyHub(
+        log: ref.read(actionLogProvider),
+        motionAllowed: () => allowed(ref.read(settingsProvider)),
+      );
+      // Motion switched off (or Calm mode on): stop the wheels now.
+      ref.listen<AppSettings>(settingsProvider, (prev, next) {
+        if (prev != null && allowed(prev) && !allowed(next)) {
+          unawaited(hub.stopMotion());
+        }
+      });
+      return hub;
+    });
+
+/// The phone as MIMO's first body.
+final Provider<PhoneBody> phoneBodyProvider = Provider<PhoneBody>((ref) {
+  final voice = ref.read(voiceControllerProvider);
+  final b = PhoneBody(
+    companion: ref.read(companionProvider),
+    speakText: (t, lang) => voice.speak(t, language: lang),
+    imuSource: () =>
+        accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
+            .map((e) => ImuSample(e.x, e.y, e.z))
+            .handleError((Object _) {}),
+    readBattery: () async {
+      final t = await readThermal();
+      return BatterySense(
+        level: t.level,
+        charging: t.charging,
+        temperatureC: t.batteryC,
+      );
+    },
   );
+  ref.onDispose(b.close);
+  return b;
+});
+
+/// Wires the bodies once at start: the phone joins the hub, the brain
+/// drives the hub, emotions are mirrored to every body, the eyes' pictures
+/// and the mic level become senses.
+final Provider<void> bodyWiringProvider = Provider<void>((ref) {
+  final hub = ref.read(bodyHubProvider);
+  final phone = ref.read(phoneBodyProvider);
+  final companion = ref.read(companionProvider);
+  final voice = ref.read(voiceControllerProvider);
+  final eyes = ref.read(robotEyesProvider);
+  hub.attach(phone);
+  companion.body = hub;
+  final sync = BodySync(companion: companion, hub: hub)..start();
+  void onVoice() {
+    if (voice.micOpen) phone.emitMic(voice.level);
+  }
+
+  voice.addListener(onVoice);
+  eyes.onJpeg = (jpeg, lens) => phone.emitFrame(jpeg, lens: lens.name);
+  ref.onDispose(() {
+    voice.removeListener(onVoice);
+    eyes.onJpeg = null;
+    sync.stop();
+    companion.body = null;
+    hub.detach(phone.id);
+  });
 });
 
 final ChangeNotifierProvider<CompanionController> companionProvider =
@@ -232,10 +315,12 @@ final ChangeNotifierProvider<CompanionController> companionProvider =
         },
       );
       c.idle.enabled = ref.read(settingsProvider).idleEnabled;
-      c.idle.chatterEnabled = ref.read(settingsProvider).proactiveTalk;
-      ref.listen(settingsProvider, (_, s) {
+      c.idle.chatterEnabled = ref.read(settingsProvider).talksOnItsOwn;
+      c.calm = ref.read(settingsProvider).calmMode;
+      ref.listen<AppSettings>(settingsProvider, (_, s) {
         c.idle.enabled = s.idleEnabled;
-        c.idle.chatterEnabled = s.proactiveTalk;
+        c.idle.chatterEnabled = s.talksOnItsOwn;
+        c.calm = s.calmMode;
       });
       c.start();
       return c;
@@ -263,6 +348,8 @@ final ChangeNotifierProvider<ChatController> chatControllerProvider =
             final g = ref.read(gameProvider);
             return g.start(g.kindFor(t));
           },
+          tracer: ref.read(latencyTracerProvider),
+          actions: ref.read(actionLogProvider),
         ),
       );
       ref.read(voiceControllerProvider).onFinalText = chat.send;
@@ -316,6 +403,13 @@ final ChangeNotifierProvider<RobotEyes> robotEyesProvider =
             recent.add(subject);
             if (recent.length > 6) recent.removeAt(0);
           }
+          ref
+              .read(actionLogProvider)
+              .add(
+                'perception',
+                'eyes.react',
+                '${subject is String ? subject : '?'} → ${r['reaction'] ?? ''}',
+              );
           final act = reactionAct(r['reaction']);
           if (act != null) {
             c.play(act);
@@ -420,7 +514,10 @@ final ChangeNotifierProvider<WakeNameController> wakeNameProvider =
     });
 
 final robotLinkProvider = ChangeNotifierProvider<RobotLinkController>(
-  (ref) => RobotLinkController(companion: ref.read(companionProvider)),
+  (ref) => RobotLinkController(
+    companion: ref.read(companionProvider),
+    hub: ref.read(bodyHubProvider),
+  ),
 );
 
 /// Conversation after the name: the mic reopens after each answer until the
@@ -487,7 +584,7 @@ final proactiveProvider = Provider<void>((ref) {
   final behavior = companion.behavior;
   // The autonomous loop may only start something when nothing else is
   // going on and the user allows MIMO to talk by itself.
-  behavior.canAct = () => calm() && ref.read(settingsProvider).proactiveTalk;
+  behavior.canAct = () => calm() && ref.read(settingsProvider).talksOnItsOwn;
 
   Future<void> remark() async {
     final spoke = await chat.proactive();
@@ -517,6 +614,7 @@ final proactiveProvider = Provider<void>((ref) {
 
   companion.onInitiative = (kind) {
     if (!calm() || games.active) return;
+    ref.read(actionLogProvider).add('initiative', kind.name);
     switch (kind) {
       case InitiativeKind.remark:
         unawaited(remark());
@@ -616,9 +714,9 @@ final shakeProvider = Provider<ShakeWatcher>((ref) {
   final wake = ref.read(wakeNameProvider);
   final mood = ShakeMood();
   final w = ShakeWatcher(
-    events: () =>
-        accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
-            .map((e) => (e.x, e.y, e.z)),
+    // The body's IMU: the phone's accelerometer, or a robot's when one is
+    // connected (the hub picks one source).
+    events: () => ref.read(bodyHubProvider).imu.map((e) => (e.x, e.y, e.z)),
     // Not in the live camera (moving the phone is normal there).
     enabled: () =>
         ref.read(settingsProvider).shakeReaction && !wake.externallyBlocked,

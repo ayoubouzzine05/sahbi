@@ -38,6 +38,13 @@ abstract final class RobotProtocol {
     'sensor.subscribe',
     'motor.move',
     'motor.stop',
+    // Body extensions (docs/robot-protocol.md).
+    'face.act',
+    'face.text',
+    'behavior.state',
+    'head.move',
+    'led.set',
+    'audio.sound',
   };
 
   static const events = {
@@ -51,6 +58,9 @@ abstract final class RobotProtocol {
     'sensor.imu',
     'sensor.battery',
     'telemetry',
+    'sensor.distance',
+    'sensor.bump',
+    'sensor.cliff',
   };
 }
 
@@ -205,6 +215,32 @@ abstract final class RobotCodec {
         }
       case 'sensor.subscribe':
         need(p['sensors'] is List, 'sensors');
+      case 'face.act':
+        need(p['act'] is String, 'act');
+      case 'face.text':
+        need(
+          p['text'] is String && (p['text'] as String).length <= 64,
+          'text ≤ 64',
+        );
+      case 'behavior.state':
+        need(p['state'] is String, 'state');
+      case 'head.move':
+        need(p['pan'] is num && p['tilt'] is num, 'pan,tilt');
+        need(
+          (p['pan'] as num).abs() <= 1 && (p['tilt'] as num).abs() <= 1,
+          'pan,tilt in -1..1',
+        );
+      case 'led.set':
+        need(
+          p['rgb'] is int &&
+              (p['rgb'] as int) >= 0 &&
+              (p['rgb'] as int) <= 0xFFFFFF,
+          'rgb 0..0xFFFFFF',
+        );
+      case 'audio.sound':
+        need(p['id'] is String, 'id');
+      case 'sensor.distance':
+        need(p['m'] is num, 'm');
       case 'error':
         need(p['code'] is int, 'code');
     }

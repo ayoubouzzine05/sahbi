@@ -1052,4 +1052,24 @@ class L10nFr extends L10n {
   @override
   String get behaviorSubtitle =>
       'Petites remarques, devinettes et jeux, avec modération (pas aux heures calmes).';
+
+  @override
+  String get calmModeTitle => 'Mode calme';
+
+  @override
+  String get calmModeSubtitle =>
+      'Ne parle pas tout seul, yeux (caméra) fermés, moins d’animations. Répond quand tu l’appelles.';
+
+  @override
+  String get calmModeEyesHint => 'Mode calme activé : les yeux restent fermés.';
+
+  @override
+  String get calmModeTurnOff => 'Désactiver';
+
+  @override
+  String get motionTitle => 'Mouvements du robot';
+
+  @override
+  String get motionSubtitle =>
+      'Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot.';
 }

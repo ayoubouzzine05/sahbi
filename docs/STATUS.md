@@ -336,3 +336,28 @@ The free Render plan sleeps after 15 min. Before this change, the 6 s health che
 ## Missing credentials
 
 `LLM_PROVIDER`/`LLM_MODEL`/`LLM_API_KEY`, `BRAVE_SEARCH_API_KEY`, `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION`, a production `AUTH_SECRET`, and the Android release keystore secrets. See API_KEYS.md.
+
+## v3 step 1: RobotBody, Debug, Calm mode (NOT VERIFIED on a phone)
+
+- **RobotBody** (`core/robot_body.dart`): one interface for every body, with senses and actuators.
+  - `BodyHub` fans calls out to the phone (`PhoneBody`) and to any robot connected over BLE / Wi-Fi (`LinkBody`).
+  - It also merges their senses (one IMU source), logs every action and guards motion.
+  - Tests use `SimulatedBody`.
+- **Robot protocol extended:**
+  - Commands: `face.act`, `face.text`, `behavior.state`, `head.move`, `led.set`, `audio.sound`.
+  - Telemetry: `sensor.distance`, `sensor.bump`, `sensor.cliff`.
+  - See `docs/robot-protocol.md`. No hardware exists yet.
+- **Motion:** motors move only when Settings → Robot → Robot motion is on (default off) and Calm mode is off. Turning either one off sends `motor.stop` at once. A dropped link detaches the robot body.
+- **Calm mode** (top of Settings): no proactive talk, eyes (camera) closed, fewer idle scenes.
+- **Debug screen:** always visible in the personal build (`MIMO_PERSONAL`, default true). It shows:
+  - latency p50/p95 per stage, and face FPS;
+  - bodies and their capabilities;
+  - the live eyes frame, with perception events;
+  - a face lab (sliders, emotions, acts);
+  - the music queue, the last 50 actions and errors;
+  - a JSON export.
+- **Build script:** `tool/build_apk.sh` builds `dist/sahbi-<version>-<sha>.apk` and prints its size. It needs a PC with the SDK; CI does the same build.
+- **Tests:**
+  - `robot_body_test` (21), `link_body_test` (16), `replay_test` (4), with the harness in `test/support/replay.dart`;
+  - 13 act goldens.
+- **Not yet on the Debug screen:** alarms (they arrive with §7).

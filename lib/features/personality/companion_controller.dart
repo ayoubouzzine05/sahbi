@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../core/robot_body.dart';
 import '../behavior/behavior_models.dart';
 import '../behavior/initiative_scheduler.dart';
 import '../behavior/mimo_behavior_engine.dart';
@@ -46,8 +47,16 @@ class CompanionController extends ChangeNotifier {
   /// MIMO decided to say / play something by itself.
   void Function(InitiativeKind kind)? onInitiative;
 
-  /// The mood changed (robot link mirrors it).
+  /// The mood changed.
   void Function(MimoState state)? onMood;
+
+  /// The body (usually the BodyHub: phone + any connected robot) that
+  /// performs the behaviour engine's commands. Null = the phone face only
+  /// (tests, before the app wires the bodies).
+  RobotBody? body;
+
+  /// Calm mode: far fewer idle scenes.
+  bool calm = false;
 
   /// Feeds an event to the behaviour engine and performs its commands.
   void behave(BehaviorEvent e) => _perform(behavior.on(e));
@@ -55,14 +64,39 @@ class CompanionController extends ChangeNotifier {
   void _perform(List<BodyCommand> cmds) {
     for (final c in cmds) {
       switch (c) {
-        case SetMood(:final state):
+        case SetMood(:final state, :final eyes):
           onMood?.call(state);
+          final b = body;
+          if (b != null) {
+            unawaited(
+              b.setMood(state.name, {
+                'blink_min_s': eyes.blinkMin,
+                'blink_max_s': eyes.blinkMax,
+                'lid': eyes.lid,
+                'widen': eyes.widen,
+              }),
+            );
+          }
           notifyListeners();
         case LookAt(:final x, :final y, :final holdMs):
-          glance(Offset(x, y), hold: Duration(milliseconds: holdMs));
+          final hold = Duration(milliseconds: holdMs);
+          final b = body;
+          if (b == null) {
+            gazeAt(Offset(x, y), hold: hold);
+          } else if (!temper.sulking && !idle.asleep && !dizzy) {
+            // A robot with a head turns it; the phone turns its eyes.
+            unawaited(
+              b.has(Capability.head)
+                  ? b.headTo(x, -y)
+                  : b.look(Gaze(x, y), hold: hold),
+            );
+          }
         case PlaySkit(:final name):
           final a = FaceActInfo.fromWire(name);
-          if (a != null && !acting && !dizzy && !temper.sulking) play(a);
+          if (a != null && !acting && !dizzy && !temper.sulking) {
+            final b = body;
+            b == null ? play(a) : unawaited(b.playAct(a.wire));
+          }
         case TakeInitiative(:final kind):
           onInitiative?.call(kind);
       }
@@ -168,6 +202,13 @@ class CompanionController extends ChangeNotifier {
       final cmds = behavior.on(BehaviorEvent.motion);
       if (cmds.isNotEmpty) _perform(cmds);
     }
+    gazeAt(g, hold: hold);
+  }
+
+  /// Moves the on-screen eyes (the phone body's actuator). Not while
+  /// sulking (it stays turned away), asleep or dizzy.
+  void gazeAt(Offset g, {Duration hold = const Duration(milliseconds: 1500)}) {
+    if (temper.sulking || idle.asleep || dizzy) return;
     lookAt = g;
     _lookTimer?.cancel();
     _lookTimer = Timer(hold, () {
@@ -222,7 +263,7 @@ class CompanionController extends ChangeNotifier {
     );
   }
 
-  void _resetSkit() => _skitIn = 45 + _r.nextInt(60);
+  void _resetSkit() => _skitIn = (45 + _r.nextInt(60)) * (calm ? 3 : 1);
 
   /// Idle scenes, chosen at random, silent and offline.
   FaceAct _randomSkit() {

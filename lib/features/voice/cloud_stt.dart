@@ -77,7 +77,12 @@ class CloudStt implements SttProvider {
               if (!ctrl.isClosed) ctrl.add(SttLevel(level));
               if (vad.add(a.current)) {
                 // Nobody spoke: do not upload seconds of silence.
-                vad.heardSpeech ? stop() : _noSpeech(ctrl);
+                if (vad.heardSpeech) {
+                  if (!ctrl.isClosed) ctrl.add(const SttSpeechEnd());
+                  stop();
+                } else {
+                  _noSpeech(ctrl);
+                }
               }
             });
       } catch (e) {

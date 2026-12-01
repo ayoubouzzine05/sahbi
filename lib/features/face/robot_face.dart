@@ -26,6 +26,8 @@ class FaceInputs {
     this.actSeq = 0,
     this.eyes,
     this.tint,
+    this.debugParams,
+    this.previewActT,
   });
 
   final Emotion emotion;
@@ -51,6 +53,32 @@ class FaceInputs {
 
   /// Forces the eye colour (the reaction game turns the eyes green).
   final Color? tint;
+
+  /// Debug screen sliders: replaces the emotion's pose.
+  final FaceParams? debugParams;
+
+  /// Static frame of [act] at this progress (0..1) — golden tests.
+  final double? previewActT;
+}
+
+/// Frames per second of the animated faces (Debug screen).
+abstract final class FaceStats {
+  static final fps = ValueNotifier<double>(0);
+  static int _frames = 0;
+  static Duration _since = Duration.zero;
+
+  static void frame(Duration now) {
+    _frames++;
+    final dt = now - _since;
+    if (dt >= const Duration(seconds: 1)) {
+      fps.value = _frames * 1e6 / dt.inMicroseconds;
+      _frames = 0;
+      _since = now;
+    } else if (dt.isNegative) {
+      _since = now;
+      _frames = 0;
+    }
+  }
 }
 
 /// The animated face: blinking at random intervals, gaze (automatic or
@@ -177,8 +205,9 @@ class _RobotFaceState extends State<RobotFace>
     final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
     _last = elapsed;
     _t += dt;
+    FaceStats.frame(elapsed);
     final spec = _spec;
-    final target = spec.params;
+    final target = widget.inputs.debugParams ?? spec.params;
 
     // Smooth emotion transition (exponential approach; never snaps).
     final k = 1 - math.exp(-dt * 7);
@@ -326,6 +355,17 @@ class _RobotFaceState extends State<RobotFace>
 
   FaceParams? _frameParams;
 
+  FaceAct? get _previewAct =>
+      widget.inputs.previewActT == null ? null : widget.inputs.act;
+  double? get _previewT => widget.inputs.previewActT;
+
+  /// The frame drawn when not animating (golden tests).
+  FaceParams get _staticParams {
+    final base = widget.inputs.debugParams ?? _spec.params;
+    final act = _previewAct;
+    return act == null ? base : applyAct(act, _previewT!, 0, base);
+  }
+
   double get _blinkAmount {
     if (_blinkStart < 0) return 0;
     final x = ((_t - _blinkStart) / 0.16).clamp(0.0, 1.0);
@@ -401,7 +441,7 @@ class _RobotFaceState extends State<RobotFace>
                     FaceFrame(
                       params: widget.animate
                           ? (_frameParams ?? _current)
-                          : _spec.params,
+                          : _staticParams,
                       blink: widget.animate ? _blinkAmount : 0,
                       breath: widget.animate
                           ? math.sin(_t * 2 * math.pi / 4)
@@ -413,8 +453,8 @@ class _RobotFaceState extends State<RobotFace>
                           widget.inputs.music && !widget.inputs.speaking,
                       fullScreen: widget.fullScreen,
                       dizzy: widget.animate ? _dizzy : 0,
-                      act: widget.animate ? _act : null,
-                      actT: _actT,
+                      act: widget.animate ? _act : _previewAct,
+                      actT: widget.animate ? _actT : (_previewT ?? 0),
                     ),
                   ),
                 ),

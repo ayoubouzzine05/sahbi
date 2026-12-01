@@ -57,6 +57,8 @@ class AppSettings {
     this.quietEndHour = 8,
     this.silenceTimeoutSec = 20,
     this.mimoMigrated = false,
+    this.calmMode = false,
+    this.motionEnabled = false,
   });
 
   final String uiLocale; // ar | fr | en
@@ -133,6 +135,21 @@ class AppSettings {
   /// The one-time SAHBI → MIMO rename was applied.
   final bool mimoMigrated;
 
+  /// Calm mode: no talking on its own, eyes (camera) closed, fewer idle
+  /// scenes. MIMO still answers when called. The owner's own switches are
+  /// kept and come back when Calm mode ends.
+  final bool calmMode;
+
+  /// A connected robot with motors may move (off by default). Calm mode
+  /// also blocks motion.
+  final bool motionEnabled;
+
+  /// The eyes look around by themselves.
+  bool get eyesAutoOn => robotEyes && !calmMode;
+
+  /// MIMO may start talking by itself.
+  bool get talksOnItsOwn => proactiveTalk && !calmMode;
+
   /// The camera toggle (the robot's eyes, rear look, live camera).
   bool get cameraEnabled => robotEyes;
 
@@ -190,6 +207,8 @@ class AppSettings {
     int? quietEndHour,
     int? silenceTimeoutSec,
     bool? mimoMigrated,
+    bool? calmMode,
+    bool? motionEnabled,
     bool? cameraRationaleSeen,
     bool? keepScreenOn,
     bool clearDeviceVoice = false,
@@ -237,6 +256,8 @@ class AppSettings {
         120,
       ),
       mimoMigrated: mimoMigrated ?? this.mimoMigrated,
+      calmMode: calmMode ?? this.calmMode,
+      motionEnabled: motionEnabled ?? this.motionEnabled,
       cameraRationaleSeen: cameraRationaleSeen ?? this.cameraRationaleSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
@@ -281,6 +302,8 @@ class AppSettings {
     'quietEndHour': quietEndHour,
     'silenceTimeoutSec': silenceTimeoutSec,
     'mimoMigrated': mimoMigrated,
+    'calmMode': calmMode,
+    'motionEnabled': motionEnabled,
   };
 
   /// Trims, collapses whitespace, drops control/markup characters, caps length.
@@ -353,6 +376,8 @@ class AppSettings {
         d.silenceTimeoutSec,
       ).clamp(5, 120),
       mimoMigrated: pick('mimoMigrated', d.mimoMigrated),
+      calmMode: pick('calmMode', d.calmMode),
+      motionEnabled: pick('motionEnabled', d.motionEnabled),
     );
   }
 

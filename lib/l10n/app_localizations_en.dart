@@ -1046,4 +1046,24 @@ class L10nEn extends L10n {
   @override
   String get behaviorSubtitle =>
       'Short remarks, riddles and games, with cooldowns (never in quiet hours).';
+
+  @override
+  String get calmModeTitle => 'Calm mode';
+
+  @override
+  String get calmModeSubtitle =>
+      'No talking on its own, eyes (camera) closed, fewer animations. Answers when you call it.';
+
+  @override
+  String get calmModeEyesHint => 'Calm mode is on: the eyes stay closed.';
+
+  @override
+  String get calmModeTurnOff => 'Turn off';
+
+  @override
+  String get motionTitle => 'Robot motion';
+
+  @override
+  String get motionSubtitle =>
+      'Lets a connected robot with motors move. Safety stops live in the robot.';
 }

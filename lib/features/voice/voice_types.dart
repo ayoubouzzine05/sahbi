@@ -35,6 +35,12 @@ class SttLevel extends SttEvent {
   final double level;
 }
 
+/// The recogniser heard the end of the user's speech (the transcript may
+/// still be on its way). Used to measure latency.
+class SttSpeechEnd extends SttEvent {
+  const SttSpeechEnd();
+}
+
 class SttFailure extends SttEvent {
   const SttFailure(this.code, this.message);
 

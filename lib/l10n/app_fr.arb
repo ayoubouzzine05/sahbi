@@ -325,5 +325,11 @@
   "reactionResult": "{ms} ms",
   "gameClose": "Arrêter le jeu",
   "behaviorTitle": "Prend l'initiative",
-  "behaviorSubtitle": "Petites remarques, devinettes et jeux, avec modération (pas aux heures calmes)."
+  "behaviorSubtitle": "Petites remarques, devinettes et jeux, avec modération (pas aux heures calmes).",
+  "calmModeTitle": "Mode calme",
+  "calmModeSubtitle": "Ne parle pas tout seul, yeux (caméra) fermés, moins d’animations. Répond quand tu l’appelles.",
+  "calmModeEyesHint": "Mode calme activé : les yeux restent fermés.",
+  "calmModeTurnOff": "Désactiver",
+  "motionTitle": "Mouvements du robot",
+  "motionSubtitle": "Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot."
 }

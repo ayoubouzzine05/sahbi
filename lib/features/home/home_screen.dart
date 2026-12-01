@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/providers.dart';
+import '../../core/robot_body.dart' show TouchKind;
 import '../../core/theme.dart';
 import '../../core/ui_helpers.dart';
 import '../../l10n/app_localizations.dart';
@@ -185,6 +186,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// The eye button: close / open the robot's eyes.
   Future<void> _toggleEyes() async {
     final notifier = ref.read(settingsProvider.notifier);
+    if (ref.read(settingsProvider).calmMode) {
+      // Calm mode keeps the eyes closed: offer to end it.
+      final l = L10n.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l.calmModeEyesHint),
+          action: SnackBarAction(
+            label: l.calmModeTurnOff,
+            onPressed: () =>
+                notifier.update((x) => x.copyWith(calmMode: false)),
+          ),
+        ),
+      );
+      return;
+    }
     if (ref.read(settingsProvider).robotEyes && _camGranted == true) {
       notifier.update((x) => x.copyWith(robotEyes: false));
       return;
@@ -324,7 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final listening = voice.state == VoiceState.listening;
 
     // The robot's eyes (front camera) are open while its face is on screen.
-    final eyesOn = settings.robotEyes && _camGranted == true;
+    final eyesOn = settings.eyesAutoOn && _camGranted == true;
     final eyesWanted =
         eyesOn && visible && !companion.idle.asleep && !wake.externallyBlocked;
     if (eyesWanted != _eyesWanted) {
@@ -354,6 +370,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       semanticLabel: '$name — ${companion.emotion.name}',
       onPet: () {
         _poke();
+        ref.read(phoneBodyProvider).emitTouch(TouchKind.stroke);
         switch (companion.pet()) {
           case 'madeUp':
             _react(TemperLines.pick(TemperLines.madeUp));
@@ -363,6 +380,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       onTap: () {
         _poke();
+        ref.read(phoneBodyProvider).emitTouch(TouchKind.tap);
         if (games.reactionActive) {
           // Reaction game: the tap is the answer, not a poke.
           games.tap();

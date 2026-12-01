@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/error_log.dart';
+import '../../core/latency_tracer.dart';
 import '../personality/voice_state.dart';
 import '../settings/app_settings.dart';
 import 'voice_types.dart';
@@ -10,6 +11,9 @@ import 'voice_types.dart';
 /// Orchestrates STT/TTS providers with automatic fallback
 /// (cloud → on-device → typed input) and drives the voice state machine.
 class VoiceController extends ChangeNotifier {
+  /// Debug latency marks (speech end, transcript, first audio).
+  LatencyTracer? tracer;
+
   VoiceController({
     required this.deviceStt,
     required this.cloudStt,
@@ -192,9 +196,14 @@ class VoiceController extends ChangeNotifier {
               case SttLevel(level: final l):
                 level = l;
                 notifyListeners();
+              case SttSpeechEnd():
+                tracer?.mark(LatencyStage.speechEnd);
               case SttFinal(:final text):
                 _closeMic();
                 partial = text;
+                if (text.trim().isNotEmpty) {
+                  tracer?.mark(LatencyStage.sttFinal);
+                }
                 if (text.trim().isEmpty) {
                   _go(VoiceState.idle);
                 } else {
@@ -332,7 +341,7 @@ class VoiceController extends ChangeNotifier {
           (e) {
             switch (e) {
               case TtsStarted():
-                break;
+                tracer?.mark(LatencyStage.firstAudio);
               case TtsWord():
                 hasWordTimings = true;
                 wordPulse.value++;

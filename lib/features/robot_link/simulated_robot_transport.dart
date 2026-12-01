@@ -27,6 +27,10 @@ class SimulatedRobotTransport extends RobotTransport with AckTracker {
   double volume = 0.5;
   double battery = 0.87;
   bool motorRunning = false;
+  double headPan = 0, headTilt = 0;
+  int led = 0;
+  String mood = 'idle';
+  String? lastAct;
   final List<String> log = [];
 
   @override
@@ -155,6 +159,11 @@ class SimulatedRobotTransport extends RobotTransport with AckTracker {
                 'imu',
                 'battery',
                 'motor',
+                'head',
+                'led',
+                'distance',
+                'bump',
+                'cliff',
               ],
               'battery': battery,
             },
@@ -176,6 +185,21 @@ class SimulatedRobotTransport extends RobotTransport with AckTracker {
         ack();
       case 'audio.volume':
         volume = (m.payload['level'] as num).toDouble();
+        ack();
+      case 'face.act':
+        lastAct = '${m.payload['act']}';
+        ack();
+      case 'behavior.state':
+        mood = '${m.payload['state']}';
+        ack();
+      case 'head.move':
+        headPan = (m.payload['pan'] as num).toDouble();
+        headTilt = (m.payload['tilt'] as num).toDouble();
+        ack();
+      case 'led.set':
+        led = m.payload['rgb'] as int;
+        ack();
+      case 'face.text' || 'audio.sound':
         ack();
       case 'motor.move':
         motorRunning = true;
@@ -247,6 +271,17 @@ class SimulatedRobotTransport extends RobotTransport with AckTracker {
   /// Debug helper: pretend the user touched the robot.
   void simulateTouch({String zone = 'head'}) =>
       _deviceEmit(RobotMessage(type: 'sensor.touch', payload: {'zone': zone}));
+
+  void simulateDistance(double meters) => _deviceEmit(
+    RobotMessage(type: 'sensor.distance', payload: {'m': meters}),
+  );
+
+  void simulateBump({String side = 'front'}) =>
+      _deviceEmit(RobotMessage(type: 'sensor.bump', payload: {'side': side}));
+
+  void simulateImu(double x, double y, double z) => _deviceEmit(
+    RobotMessage(type: 'sensor.imu', payload: {'ax': x, 'ay': y, 'az': z}),
+  );
 
   void simulatePresence(bool present) => _deviceEmit(
     RobotMessage(type: 'sensor.presence', payload: {'present': present}),

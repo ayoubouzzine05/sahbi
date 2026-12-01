@@ -474,9 +474,14 @@ class MainActivity : AudioServiceActivity() {
         val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val t = b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val pm = getSystemService(POWER_SERVICE) as PowerManager
+        val lvl = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = b?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val plugged = b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         return mapOf(
             "batteryC" to (if (t == Int.MIN_VALUE) null else t / 10.0),
             "powerSave" to pm.isPowerSaveMode,
+            "level" to (if (lvl >= 0 && scale > 0) lvl.toDouble() / scale else null),
+            "charging" to (plugged != 0),
         )
     }
 

@@ -134,6 +134,7 @@ class DeviceStt implements SttProvider {
     if (c == null || c.isClosed) return;
     if (status == SpeechToText.doneStatus ||
         status == SpeechToText.notListeningStatus) {
+      if (_lastPartial?.isNotEmpty ?? false) c.add(const SttSpeechEnd());
       // Some engines end without a final result: use the last partial.
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         if (!c.isClosed) {

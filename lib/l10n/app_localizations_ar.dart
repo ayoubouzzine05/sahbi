@@ -1039,4 +1039,24 @@ class L10nAr extends L10n {
   @override
   String get behaviorSubtitle =>
       'ملاحظات قصيرة، حجايات وألعاب، بالمهل (ماشي فساعات الهدوء).';
+
+  @override
+  String get calmModeTitle => 'الوضع الهادئ';
+
+  @override
+  String get calmModeSubtitle =>
+      'ما يهضرش بوحدو، عينيه (الكاميرا) مسدودين، وكيتحرك قليل. كيجاوب غير إلا عيطتي عليه.';
+
+  @override
+  String get calmModeEyesHint => 'الوضع الهادئ شاعل: العينين مسدودين.';
+
+  @override
+  String get calmModeTurnOff => 'طفيه';
+
+  @override
+  String get motionTitle => 'يتحرك الروبو';
+
+  @override
+  String get motionSubtitle =>
+      'خلي الروبو (إلا كان متصل وعندو موتورات) يتحرك. الفرامل والسلامة فالروبو براسو.';
 }

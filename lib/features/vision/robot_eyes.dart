@@ -161,6 +161,9 @@ class RobotEyes extends ChangeNotifier {
   final bool Function() busy;
   final void Function(Offset gaze) onGaze;
   final Future<void> Function(Uint8List jpeg) onReact;
+
+  /// Every picture the eyes take (the phone body publishes it as a sense).
+  void Function(Uint8List jpeg, CameraLens lens)? onJpeg;
   final SceneWatcher watcher;
   final Duration interval;
 
@@ -317,6 +320,7 @@ class RobotEyes extends ChangeNotifier {
       if (jpeg != null) {
         _last = jpeg;
         _lastAt = _clock();
+        onJpeg?.call(jpeg, lens);
       }
       return jpeg;
     } finally {
@@ -351,6 +355,7 @@ class RobotEyes extends ChangeNotifier {
       if (jpeg == null || !_open) return;
       _last = jpeg;
       _lastAt = _clock();
+      onJpeg?.call(jpeg, CameraLens.front);
       final sig = await sceneSignature(jpeg);
       if (sig == null) return;
       final prev = _prev;

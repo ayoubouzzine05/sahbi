@@ -121,6 +121,7 @@ class _SahbiAppState extends ConsumerState<SahbiApp>
     ref.read(wakeNameProvider);
     // Conversation after the name, and the robot talking on its own.
     ref.read(conversationProvider);
+    ref.read(bodyWiringProvider);
     ref.read(proactiveProvider);
     ref.read(shakeProvider);
     // Camera / mic owners and the one place that releases them.

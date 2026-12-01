@@ -167,9 +167,18 @@ class NativeWakeEngine implements WakeWordEngine {
 
 /// Battery temperature and battery saver (to rest the camera).
 class ThermalInfo {
-  const ThermalInfo({this.batteryC, this.powerSave = false});
+  const ThermalInfo({
+    this.batteryC,
+    this.powerSave = false,
+    this.level,
+    this.charging,
+  });
   final double? batteryC;
   final bool powerSave;
+
+  /// Battery level 0..1 (null = unknown).
+  final double? level;
+  final bool? charging;
 
   /// The camera should rest (hot phone or battery saver).
   bool get cameraShouldRest =>
@@ -182,9 +191,13 @@ Future<ThermalInfo> readThermal({MethodChannel? channel}) async {
     final r = await m.invokeMapMethod<String, Object?>('thermal');
     if (r == null) return const ThermalInfo();
     final t = r['batteryC'];
+    final lv = r['level'];
+    final ch = r['charging'];
     return ThermalInfo(
       batteryC: t is num ? t.toDouble() : null,
       powerSave: r['powerSave'] == true,
+      level: lv is num ? lv.toDouble() : null,
+      charging: ch is bool ? ch : null,
     );
   } on PlatformException {
     return const ThermalInfo();

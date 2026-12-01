@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/action_log.dart';
+import '../../core/latency_tracer.dart';
 import '../../core/backend_client.dart';
 import '../../core/connectivity.dart';
 import '../../core/error_log.dart';
@@ -41,8 +43,16 @@ class ChatHooks {
     this.lookAround,
     this.game,
     this.startGame,
+    this.tracer,
+    this.actions,
   });
   final void Function(AppSettings Function(AppSettings) update) updateSettings;
+
+  /// Debug: latency marks (request sent, first token).
+  final LatencyTracer? tracer;
+
+  /// Debug: the last 50 things MIMO did.
+  final ActionLog? actions;
   final VoidCallback? openSettings;
   final VoidCallback? openMusic;
 
@@ -364,6 +374,11 @@ class ChatController extends ChangeNotifier {
     }
     if (cmd != null) {
       final r = await execute(cmd);
+      hooks.actions?.add(
+        'command',
+        cmd.type.name,
+        '${r.ok ? 'ok' : 'failed'} ${r.message}',
+      );
       final line = resultLine(r);
       voice.setThinking(false);
       final m = _sahbi(line, ChatKind.command, results: [r]);
@@ -652,10 +667,16 @@ class ChatController extends ChangeNotifier {
     _brainDone = done;
     _brainMsg = m;
     BrainReply? reply;
+    var first = true;
+    if (!proactive) hooks.tracer?.mark(LatencyStage.requestSent);
     _brainSub = backend
         .chat(_request(text, image: image, proactive: proactive))
         .listen(
           (e) {
+            if (first) {
+              first = false;
+              if (!proactive) hooks.tracer?.mark(LatencyStage.firstToken);
+            }
             switch (e) {
               case BrainStatus(:final phase):
                 m.phase = phase;
@@ -738,6 +759,11 @@ class ChatController extends ChangeNotifier {
     unawaited(memory.addChat('assistant', r.displayText));
     notifyListeners();
 
+    hooks.actions?.add(
+      proactive ? 'initiative' : 'brain',
+      'reply',
+      '${r.emotion.name} ${r.actions.map((a) => a.type).join(',')}',
+    );
     // Execute proposed actions and record their REAL results.
     final results = <ActionResult>[];
     for (final a in r.actions) {

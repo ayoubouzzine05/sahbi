@@ -722,5 +722,17 @@
   "behaviorTitle": "Talks on its own",
   "@behaviorTitle": {},
   "behaviorSubtitle": "Short remarks, riddles and games, with cooldowns (never in quiet hours).",
-  "@behaviorSubtitle": {}
+  "@behaviorSubtitle": {},
+  "calmModeTitle": "Calm mode",
+  "@calmModeTitle": {},
+  "calmModeSubtitle": "No talking on its own, eyes (camera) closed, fewer animations. Answers when you call it.",
+  "@calmModeSubtitle": {},
+  "calmModeEyesHint": "Calm mode is on: the eyes stay closed.",
+  "@calmModeEyesHint": {},
+  "calmModeTurnOff": "Turn off",
+  "@calmModeTurnOff": {},
+  "motionTitle": "Robot motion",
+  "@motionTitle": {},
+  "motionSubtitle": "Lets a connected robot with motors move. Safety stops live in the robot.",
+  "@motionSubtitle": {}
 }
