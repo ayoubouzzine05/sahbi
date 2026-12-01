@@ -125,7 +125,10 @@ class BodyHub extends RobotBody with ChangeNotifier {
     for (final b in _bodies) ...b.capabilities,
   };
 
+  bool _disposed = false;
+
   void attach(RobotBody b) {
+    if (_disposed) return;
     _bodies.removeWhere((x) => x.id == b.id);
     _bodies.add(b);
     _log?.add('body', 'attach', '${b.label} ${b.capabilities.length} caps');
@@ -136,6 +139,7 @@ class BodyHub extends RobotBody with ChangeNotifier {
   }
 
   void detach(String id) {
+    if (_disposed) return;
     final had = _bodies.length;
     _bodies.removeWhere((x) => x.id == id);
     if (_bodies.length == had) return;
@@ -277,6 +281,7 @@ class BodyHub extends RobotBody with ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(close());
     super.dispose();
   }

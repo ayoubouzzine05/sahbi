@@ -276,9 +276,14 @@ final Provider<void> bodyWiringProvider = Provider<void>((ref) {
   final companion = ref.read(companionProvider);
   final voice = ref.read(voiceControllerProvider);
   final eyes = ref.read(robotEyesProvider);
-  hub.attach(phone);
   companion.body = hub;
   final sync = BodySync(companion: companion, hub: hub)..start();
+  // Attaching notifies the hub's listeners: not allowed while this
+  // provider is still building, so it happens right after.
+  var live = true;
+  scheduleMicrotask(() {
+    if (live) hub.attach(phone);
+  });
   void onVoice() {
     if (voice.micOpen) phone.emitMic(voice.level);
   }
@@ -286,6 +291,7 @@ final Provider<void> bodyWiringProvider = Provider<void>((ref) {
   voice.addListener(onVoice);
   eyes.onJpeg = (jpeg, lens) => phone.emitFrame(jpeg, lens: lens.name);
   ref.onDispose(() {
+    live = false;
     voice.removeListener(onVoice);
     eyes.onJpeg = null;
     sync.stop();

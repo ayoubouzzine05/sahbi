@@ -177,6 +177,13 @@ void main() {
       hub.dispose();
     });
 
+    test('attach / detach after dispose are ignored (app shutdown)', () {
+      final hub = BodyHub()..attach(SimulatedBody(id: 'phone'));
+      hub.dispose();
+      hub.detach('phone');
+      hub.attach(SimulatedBody(id: 'late'));
+    });
+
     test('re-attaching the same id replaces the body', () {
       final hub = BodyHub()
         ..attach(SimulatedBody(id: 'x'))
