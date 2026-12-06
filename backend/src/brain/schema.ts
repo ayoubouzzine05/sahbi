@@ -96,8 +96,10 @@ export const ChatRequestSchema = z.object({
       formality: z.enum(['casual', 'polite']).default('casual'),
       user_name: z.string().max(40).optional(),
       robot_name: z.string().max(30).optional(),
+      /** 'smart' = most natural Darija (slower model first), 'fast' = quickest answer. */
+      brain: z.enum(['smart', 'fast']).default('smart'),
     })
-    .default({ reply_language: 'darija', darija_script: 'arabic', humor: 0.6, formality: 'casual' }),
+    .default({ reply_language: 'darija', darija_script: 'arabic', humor: 0.6, formality: 'casual', brain: 'smart' }),
   /** Only sent by the app when the user consented to memory. */
   memory: z.object({ facts: z.array(z.string().max(300)).max(30) }).optional(),
   /** 'proactive': the user has been quiet; the robot starts a short interaction itself (message is ignored). */

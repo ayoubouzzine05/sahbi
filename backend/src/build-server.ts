@@ -112,7 +112,7 @@ export function buildServer(deps: Deps): FastifyInstance {
       version: VERSION,
       prompt_version: promptVersion(deps.promptTemplate),
       services: {
-        llm: { configured: isLlmConfigured(config) && !!deps.llm, provider: config.llm.provider },
+        llm: { configured: isLlmConfigured(config) && !!deps.llm, provider: config.llm.provider, ...(config.llm.smartModel ? { smart_model: config.llm.smartModel } : {}) },
         search: { configured: isSearchConfigured(config) && !!deps.search, provider: config.search.provider },
         images: { configured: !!deps.images, provider: deps.images ? 'wikimedia' : 'none' },
         vision: { configured: !!deps.llm && isLlmConfigured(config) },

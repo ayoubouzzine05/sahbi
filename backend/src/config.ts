@@ -23,6 +23,10 @@ export interface Config {
     fallbackModels: string[];
     /** Gemini: start the next model in parallel after this many ms without an answer (0 = off). */
     hedgeMs: number;
+    /** Gemini: model tried first for 'smart' requests (most natural Darija); '' = off. */
+    smartModel: string;
+    /** Gemini: wait this long for the smart model before starting the fast chain in parallel. */
+    smartHedgeMs: number;
     maxOutputTokens: number;
     /** Optional OpenAI-style reasoning_effort (e.g. 'low'); sent only when set. */
     reasoningEffort: string;
@@ -61,6 +65,10 @@ export const GEMINI_PRESET = {
   fallbackModels: ['gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.8-flash'],
   timeoutMs: 20000, // per model; the app waits ~45 s per request
   reasoningEffort: 'low',
+  // Darija probe (GET /v1/diag/llm?q=, 2026-11-16): 4-hydrogen wrote by far the most natural
+  // Casablanca Darija (3–5 s); the lite models answer in ~1 s but invent words and facts.
+  smartModel: 'gemini-4-hydrogen',
+  smartHedgeMs: 6000,
   // Fast, cheap models first for transcription; the chat models after them.
   sttModels: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'],
   ttsModel: 'gemini-3.8-flash-tts', // free tier (pricing page, 2026-11-18)
@@ -122,6 +130,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       timeoutMs: int(env, 'LLM_TIMEOUT_MS', gemini ? GEMINI_PRESET.timeoutMs : 30000),
       fallbackModels: fallbackModels(env, gemini),
       hedgeMs: gemini ? Number.parseInt(str(env, 'LLM_HEDGE_MS', '3500'), 10) || 0 : 0,
+      smartModel: gemini ? (str(env, 'LLM_SMART_MODEL', GEMINI_PRESET.smartModel).toLowerCase() === 'none' ? '' : str(env, 'LLM_SMART_MODEL', GEMINI_PRESET.smartModel)) : '',
+      smartHedgeMs: gemini ? int(env, 'LLM_SMART_HEDGE_MS', GEMINI_PRESET.smartHedgeMs) : 0,
       maxOutputTokens: int(env, 'LLM_MAX_OUTPUT_TOKENS', gemini ? GEMINI_PRESET.maxOutputTokens : 800),
       reasoningEffort: str(env, 'LLM_REASONING_EFFORT', gemini ? GEMINI_PRESET.reasoningEffort : ''),
     },

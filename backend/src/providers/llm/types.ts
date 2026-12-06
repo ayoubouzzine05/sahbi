@@ -24,6 +24,8 @@ export interface LlmRequest {
   messages: LlmMessage[];
   tools: ToolDef[];
   maxTokens: number;
+  /** 'smart' = best Darija (slower model first), 'fast' = quickest chain. Providers may ignore it. */
+  prefer?: 'smart' | 'fast';
 }
 
 export interface LlmResponse {

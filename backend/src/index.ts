@@ -32,7 +32,7 @@ if (isLlmConfigured(config)) {
     config.llm.provider === 'anthropic'
       ? new AnthropicProvider(opts)
       : config.llm.provider === 'gemini'
-        ? new GeminiProvider({ ...opts, reasoningEffort, fallbackModels: config.llm.fallbackModels, hedgeMs: config.llm.hedgeMs })
+        ? new GeminiProvider({ ...opts, reasoningEffort, fallbackModels: config.llm.fallbackModels, hedgeMs: config.llm.hedgeMs, smartModel: config.llm.smartModel, smartHedgeMs: config.llm.smartHedgeMs })
         : new OpenAiProvider({ ...opts, reasoningEffort });
 }
 

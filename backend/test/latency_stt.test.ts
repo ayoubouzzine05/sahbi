@@ -76,6 +76,23 @@ describe('hedged chat requests (slow first model)', () => {
     expect(r[1]!.detail).toContain('RESOURCE_EXHAUSTED');
   });
 
+  it("'smart' requests try the smart model first and give it a longer head start", async () => {
+    const calls: string[] = [];
+    const aborted: string[] = [];
+    const t0 = Date.now();
+    const f = slowFetch({ s: { ms: 120, res: () => ok('S') }, a: { ms: 5, res: () => ok('A') } }, calls, aborted);
+    const p = new GeminiProvider({ ...base, model: 'a', fallbackModels: ['b'], hedgeMs: 10, smartModel: 's', smartHedgeMs: 1000 }, f);
+    expect(p.modelsFor('smart')).toEqual(['s', 'a', 'b']);
+    expect(p.modelsFor('fast')).toEqual(['a', 'b']);
+    expect(p.modelsFor()).toEqual(['a', 'b']);
+    const r = await p.complete({ ...req, prefer: 'smart' });
+    expect(r.content).toEqual([{ type: 'text', text: 'S' }]);
+    expect(calls).toEqual(['s']); // answered within its 1 s head start: the fast chain never started
+    expect(Date.now() - t0).toBeLessThan(900);
+    const r2 = await p.complete(req);
+    expect(r2.content).toEqual([{ type: 'text', text: 'A' }]);
+  });
+
   it('probe with a sample sends the system prompt and returns each model answer', async () => {
     const bodies: Array<Record<string, any>> = []; // eslint-disable-line @typescript-eslint/no-explicit-any -- loose JSON view
     const f = (async (_u: string, init?: RequestInit) => {

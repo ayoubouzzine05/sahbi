@@ -110,7 +110,7 @@ export async function* runChat(req: ChatRequest, deps: BrainDeps): AsyncGenerato
   yield { type: 'status', phase: 'thinking' };
 
   for (let step = 0; step < maxSteps; step++) {
-    const res = await deps.llm.complete({ system, messages: merged, tools, maxTokens: deps.maxOutputTokens });
+    const res = await deps.llm.complete({ system, messages: merged, tools, maxTokens: deps.maxOutputTokens, prefer: req.settings.brain });
     const toolUses = res.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
     const replyCall = toolUses.find((t) => t.name === REPLY_TOOL.name);
 

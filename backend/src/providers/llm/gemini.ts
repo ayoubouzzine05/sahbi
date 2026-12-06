@@ -73,6 +73,9 @@ export class GeminiProvider implements LlmProvider {
       fallbackModels?: string[];
       /** Start the next model in parallel when no answer after this many ms (0 = off). */
       hedgeMs?: number;
+      /** Tried first for `prefer: 'smart'` requests; the fast chain starts after `smartHedgeMs`. */
+      smartModel?: string;
+      smartHedgeMs?: number;
     },
     private readonly fetchImpl: FetchLike = fetch,
   ) {}
@@ -90,9 +93,17 @@ export class GeminiProvider implements LlmProvider {
    * aborted). A failed model (429/404/5xx, timeout) fails over at once.
    * Auth/request errors (400/401/403) are returned as-is — another model won't help.
    */
-  private post(body: unknown): Promise<Response> {
-    const models = this.models;
-    const hedgeMs = this.opts.hedgeMs ?? 0;
+  /** Model order for a request: the smart model first when asked for and configured. */
+  modelsFor(prefer?: 'smart' | 'fast'): string[] {
+    const smart = this.opts.smartModel;
+    if (prefer !== 'smart' || !smart) return this.models;
+    return [smart, ...this.models.filter((m) => m !== smart)];
+  }
+
+  private post(body: unknown, prefer?: 'smart' | 'fast'): Promise<Response> {
+    const models = this.modelsFor(prefer);
+    const smartFirst = prefer === 'smart' && !!this.opts.smartModel;
+    const baseHedge = this.opts.hedgeMs ?? 0;
     const payload = JSON.stringify(body);
     return new Promise<Response>((resolve, reject) => {
       let next = 0;
@@ -149,6 +160,8 @@ export class GeminiProvider implements LlmProvider {
           },
         );
         clearTimeout(hedge);
+        // The smart model gets a longer head start before the fast chain joins.
+        const hedgeMs = smartFirst && next === 1 ? (this.opts.smartHedgeMs ?? baseHedge) : baseHedge;
         if (hedgeMs > 0 && next < models.length) hedge = setTimeout(() => launch(), hedgeMs);
         return true;
       };
@@ -227,7 +240,7 @@ export class GeminiProvider implements LlmProvider {
         : {}),
       generationConfig: { maxOutputTokens: req.maxTokens, ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}) },
     };
-    const res = await this.post(body);
+    const res = await this.post(body, req.prefer);
     await expectOk(res, 'LLM');
     const json = (await res.json()) as {
       candidates?: Array<{ finishReason?: string; content?: { parts?: Array<Record<string, unknown>> } }>;
