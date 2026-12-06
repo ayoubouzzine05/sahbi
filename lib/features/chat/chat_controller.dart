@@ -10,6 +10,8 @@ import '../../core/connectivity.dart';
 import '../../core/error_log.dart';
 import '../brain/brain_models.dart';
 import '../brain/command_parser.dart';
+import '../brain/fast_path.dart';
+import '../timers/timer_service.dart';
 import '../face/face_act.dart';
 import '../brain/text_normalizer.dart';
 import '../memory/memory_store.dart';
@@ -104,9 +106,100 @@ class ChatController extends ChangeNotifier {
     PersonalityResponses? responses,
     ConversationContext? context,
     DateTime Function()? clock,
+    TimerService? timers,
+    this.fastPath = const FastPath(),
+    this.fillerDelay = const Duration(seconds: 3),
   }) : responses = responses ?? PersonalityResponses(),
        context = context ?? ConversationContext(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       timers = timers ?? TimerService(clock: clock) {
+    this.timers.onDone = _timerRang;
+  }
+
+  /// Kitchen timers ("minuteur 5 d9aye9"), answered on the phone.
+  final TimerService timers;
+
+  /// Time / date / timer questions answered at once, no AI, no internet.
+  final FastPath fastPath;
+
+  void _timerRang(MimoTimer t) {
+    if (_disposedChat) return;
+    unawaited(sayLocal(FastLines.timerDone(t.duration), robotInitiated: true));
+  }
+
+  bool _disposedChat = false;
+
+  /// A slow answer gets a short spoken "wait a bit…" after this long so the
+  /// silence never feels broken (null = never).
+  Duration? fillerDelay;
+  int _fillerTurn = 0;
+
+  static const _fillers = [
+    Line(
+      darijaAr: 'تسنا شوية، كنفكر…',
+      darijaLatin: 'tsna chwiya, kanfekker…',
+      msa: 'لحظة، أفكر…',
+      fr: 'Attends, je réfléchis…',
+      en: 'Hmm, let me think…',
+    ),
+    Line(
+      darijaAr: 'هممم، خليني نفكر واحد شوية…',
+      darijaLatin: 'hmmm, khellini nfekker wa7d chwiya…',
+      msa: 'دعني أفكر قليلا…',
+      fr: 'Hmm, laisse-moi réfléchir…',
+      en: 'Give me a second…',
+    ),
+    Line(
+      darijaAr: 'لحظة أ صاحبي…',
+      darijaLatin: 'la7da a sahbi…',
+      msa: 'لحظة يا صديقي…',
+      fr: 'Une seconde, mon ami…',
+      en: 'One moment, my friend…',
+    ),
+  ];
+
+  /// A short spoken line for a failed answer (the bubble keeps the code).
+  static Line errorLine(String? code) => switch (code) {
+    'noInternet' => const Line(
+      darijaAr: 'ماكاينش الأنترنيت دابا، ماقدرتش نجاوبك.',
+      darijaLatin: 'makaynch l internet daba, ma9dertch njawbek.',
+      msa: 'لا يوجد اتصال بالإنترنت الآن.',
+      fr: "Pas d'internet pour l'instant, je ne peux pas répondre.",
+      en: "No internet right now, I can't answer.",
+      emotion: Emotion.sad,
+      intensity: 0.4,
+    ),
+    'timeout' => const Line(
+      darijaAr: 'السيرفور طول بزاف، عاود قولها ليا.',
+      darijaLatin: 'serveur tawel bzaf, 3awed 9olha lia.',
+      msa: 'تأخر الخادم كثيرا، أعد من فضلك.',
+      fr: 'Le serveur a mis trop de temps, redis-le-moi.',
+      en: 'The server took too long, please say it again.',
+      emotion: Emotion.sad,
+      intensity: 0.4,
+    ),
+    'rateLimited' => const Line(
+      darijaAr: 'سولتيني بزاف دقة وحدة، تسنا شوية وعاود.',
+      darijaLatin: 'soltini bzaf d9a we7da, tsna chwiya w 3awed.',
+      msa: 'طلبات كثيرة، انتظر قليلا ثم أعد.',
+      fr: 'Trop de questions à la fois, attends un peu.',
+      en: 'Too many questions at once, wait a little.',
+      emotion: Emotion.sad,
+      intensity: 0.4,
+    ),
+    _ => const Line(
+      darijaAr: 'كاين شي مشكل فالسيرفور، عاود قولها ليا عافاك.',
+      darijaLatin: 'kayn chi mochkil f serveur, 3awed 9olha lia 3afak.',
+      msa: 'هناك مشكلة في الخادم، أعد من فضلك.',
+      fr: 'Il y a un souci avec le serveur, redis-le-moi.',
+      en: 'Something went wrong on the server, please say it again.',
+      emotion: Emotion.sad,
+      intensity: 0.4,
+    ),
+  };
+
+  /// The filler for the next slow answer (rotates, never twice in a row).
+  Line nextFiller() => _fillers[_fillerTurn++ % _fillers.length];
 
   final BackendClient backend;
   final AppSettings Function() settings;
@@ -325,6 +418,31 @@ class ChatController extends ChangeNotifier {
       await _say(
         _sahbi(line, ChatKind.command, results: [r]),
         emotion: line.emotion,
+      );
+      return;
+    }
+
+    // (0) Fast path: time, date, timers — instant, offline, no AI.
+    final fast = fastPath.parse(text);
+    if (fast != null) {
+      final now = _clock();
+      final line = switch (fast) {
+        AskTime() => FastLines.time(now),
+        AskDate() => FastLines.date(now),
+        SetTimer(:final duration) => () {
+          timers.start(duration);
+          return FastLines.timerSet(duration);
+        }(),
+        CancelTimer() =>
+          timers.cancelAll() > 0 ? FastLines.timerCancelled : FastLines.noTimer,
+        TimerLeft() => FastLines.timerLeft(timers.nextLeft),
+      };
+      hooks.actions?.add('fast_path', fast.runtimeType.toString());
+      voice.setThinking(false);
+      await _say(
+        _sahbi(line, ChatKind.command),
+        emotion: line.emotion,
+        intensity: line.intensity,
       );
       return;
     }
@@ -613,6 +731,7 @@ class ChatController extends ChangeNotifier {
         'formality': s.formality,
         if (s.userName.trim().isNotEmpty) 'user_name': s.userName.trim(),
         if (s.robotName.isNotEmpty) 'robot_name': s.robotName,
+        'brain': s.fastBrain ? 'fast' : 'smart',
       },
       if (memory.consentFacts && memory.facts.isNotEmpty)
         'memory': {'facts': memory.factsForBrain()},
@@ -669,6 +788,24 @@ class ChatController extends ChangeNotifier {
     BrainReply? reply;
     var first = true;
     if (!proactive) hooks.tracer?.mark(LatencyStage.requestSent);
+    Future<bool>? filler;
+    final fillerTimer = proactive || fillerDelay == null
+        ? null
+        : Timer(fillerDelay!, () {
+            if (gen != _brainGen || reply != null || done.isCompleted) return;
+            if (voice.state != VoiceState.thinking) return;
+            final s = settings();
+            hooks.actions?.add('voice', 'filler');
+            filler = voice
+                .speak(
+                  nextFiller().tts(s.replyLanguage),
+                  language: s.replyLanguage,
+                )
+                .whenComplete(() {
+                  // Still waiting: back to "thinking" so nobody opens the mic.
+                  if (gen == _brainGen && busy) voice.setThinking(true);
+                });
+          });
     _brainSub = backend
         .chat(_request(text, image: image, proactive: proactive))
         .listen(
@@ -711,7 +848,14 @@ class ChatController extends ChangeNotifier {
           cancelOnError: true,
         );
     await done.future;
+    fillerTimer?.cancel();
     if (gen != _brainGen) return false; // superseded or stopped
+    // Let a filler that is still playing finish its few words.
+    final f = filler;
+    if (f != null) {
+      await f.timeout(const Duration(seconds: 4), onTimeout: () => false);
+      if (gen != _brainGen) return false;
+    }
     _brainSub = null;
     _brainDone = null;
     _brainMsg = null;
@@ -735,6 +879,13 @@ class ChatController extends ChangeNotifier {
           ..retryText = image == null ? text : null
           ..text = '';
       }
+      // Say what went wrong (honestly, no invented answer), so a voice
+      // conversation never just goes silent.
+      final err = errorLine(m.errorCode);
+      final lang = settings().replyLanguage;
+      hooks.actions?.add('voice', 'error_line', m.errorCode ?? 'server');
+      await voice.speak(err.tts(lang), language: lang);
+      if (gen != _brainGen) return true;
       voice.setError(m.errorCode ?? 'server');
       companion.show(const DetectedEmotion(Emotion.sad, 0.3));
       notifyListeners();
@@ -964,6 +1115,8 @@ class ChatController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposedChat = true;
+    timers.dispose();
     _brainGen++;
     unawaited(_brainSub?.cancel());
     final d = _brainDone;

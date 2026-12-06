@@ -194,6 +194,22 @@ void main() {
       await chat.send('hder m3aya b lfransawiya');
       expect(settingUpdates.last.replyLanguage, 'fr');
     });
+    test('fast path: time, date and timers answer on the phone', () async {
+      await chat.send('ch7al f sa3a?');
+      expect(calls, isEmpty);
+      expect(last().kind, ChatKind.command);
+      expect(last().text, contains(':'));
+      expect(tts.spoken.last, contains('الساعة دابا'));
+      expect(tts.spoken.last, isNot(contains('⏰')));
+      await chat.send('شنو النهار اليوم؟');
+      expect(last().text, contains('اليوم'));
+      await chat.send('dir minuteur 5 d9aye9');
+      expect(chat.timers.timers.single.duration, const Duration(minutes: 5));
+      expect(tts.spoken.last, contains('خمسة دقايق'));
+      await chat.send('7ayed l minuteur');
+      expect(chat.timers.timers, isEmpty);
+      expect(calls, isEmpty);
+    });
     test('commands never reach the AI even when it is available', () async {
       await chat.send('7bes lmusic');
       expect(calls, isEmpty);
@@ -308,7 +324,7 @@ void main() {
     );
 
     test(
-      'server error event → retryable error bubble, nothing spoken',
+      'server error event → retryable error bubble + honest spoken line',
       () async {
         respond = (_) => http.Response.bytes(
           utf8.encode(
@@ -322,7 +338,7 @@ void main() {
         expect(last().kind, ChatKind.error);
         expect(last().errorCode, 'rateLimited');
         expect(last().retryText, 'salam');
-        expect(tts.spoken, isEmpty);
+        expect(tts.spoken.single, contains('تسنا شوية وعاود'));
 
         respond = (_) =>
             http.Response.bytes(utf8.encode(sse([('final', reply())])), 200);
@@ -447,6 +463,40 @@ void main() {
       },
     );
 
+    test(
+      'a slow answer gets one short spoken filler, then the answer',
+      () async {
+        chat.fillerDelay = const Duration(milliseconds: 60);
+        final slow = Completer<void>();
+        hold = (_) => slow.future;
+        final sending = chat.send('kifach dayr?');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(tts.spoken.single, contains('تسنا شوية'));
+        expect(chat.busy, isTrue);
+        slow.complete();
+        await sending.timeout(const Duration(seconds: 3));
+        expect(tts.spoken.length, 2);
+        expect(tts.spoken.last, contains('سلام أ صاحبي'));
+        expect(
+          chat.messages.where((m) => m.role == ChatRole.sahbi).length,
+          1,
+          reason: 'the filler is spoken only, never a chat bubble',
+        );
+      },
+    );
+    test('the brain choice (smart / fast) is sent to the server', () async {
+      await chat.send('kifach dayr?');
+      expect((lastBody()['settings'] as Map)['brain'], 'smart');
+      settings = settings.copyWith(fastBrain: true);
+      await chat.send('kifach dayr?');
+      expect((lastBody()['settings'] as Map)['brain'], 'fast');
+    });
+    test('a fast answer has no filler', () async {
+      chat.fillerDelay = const Duration(milliseconds: 300);
+      await chat.send('kifach dayr?');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(tts.spoken.single, contains('سلام أ صاحبي'));
+    });
     test('superseded request then offline input still clears busy', () async {
       final never = Completer<void>();
       hold = (n) => n == 1 ? never.future : null;

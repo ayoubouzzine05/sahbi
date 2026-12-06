@@ -2072,6 +2072,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Lets a connected robot with motors move. Safety stops live in the robot.'**
   String get motionSubtitle;
+
+  /// No description provided for @fastBrainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast brain'**
+  String get fastBrainTitle;
+
+  /// No description provided for @fastBrainSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quicker answers, but the Darija is less natural. Off = smart brain (better Darija, a few seconds slower).'**
+  String get fastBrainSubtitle;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

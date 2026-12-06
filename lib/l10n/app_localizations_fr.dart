@@ -1072,4 +1072,11 @@ class L10nFr extends L10n {
   @override
   String get motionSubtitle =>
       'Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot.';
+
+  @override
+  String get fastBrainTitle => 'Cerveau rapide';
+
+  @override
+  String get fastBrainSubtitle =>
+      'Réponses plus rapides, mais darija moins naturelle. Désactivé = cerveau intelligent (meilleure darija, quelques secondes de plus).';
 }

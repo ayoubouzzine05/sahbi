@@ -734,5 +734,9 @@
   "motionTitle": "Robot motion",
   "@motionTitle": {},
   "motionSubtitle": "Lets a connected robot with motors move. Safety stops live in the robot.",
-  "@motionSubtitle": {}
+  "@motionSubtitle": {},
+  "fastBrainTitle": "Fast brain",
+  "fastBrainSubtitle": "Quicker answers, but the Darija is less natural. Off = smart brain (better Darija, a few seconds slower).",
+  "@fastBrainTitle": {},
+  "@fastBrainSubtitle": {}
 }

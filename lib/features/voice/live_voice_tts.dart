@@ -257,7 +257,7 @@ class LiveVoiceTts implements TtsProvider {
 /// (the backend TTS with the same prebuilt voice) when the primary fails
 /// before making any sound. After a primary failure it is skipped for
 /// [cooldown], then tried again.
-class FallbackTts implements TtsProvider {
+class FallbackTts implements TtsProvider, LabelledTts {
   FallbackTts(
     this.primary,
     this.secondary, {
@@ -276,6 +276,12 @@ class FallbackTts implements TtsProvider {
 
   @override
   String get id => 'cloud';
+
+  /// Last primary failure (Debug screen).
+  String? lastPrimaryFailure;
+
+  @override
+  String get activeLabel => identical(_active, secondary) ? 'server' : 'live';
 
   bool get primaryCooling {
     final u = _primaryDownUntil;
@@ -309,6 +315,7 @@ class FallbackTts implements TtsProvider {
       }
       if (failure == null) return;
       _primaryDownUntil = _now().add(cooldown);
+      lastPrimaryFailure = failure;
       onPrimaryFailure?.call(failure);
     }
     _active = secondary;

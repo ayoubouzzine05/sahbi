@@ -59,6 +59,7 @@ class AppSettings {
     this.mimoMigrated = false,
     this.calmMode = false,
     this.motionEnabled = false,
+    this.fastBrain = false,
   });
 
   final String uiLocale; // ar | fr | en
@@ -140,6 +141,10 @@ class AppSettings {
   /// kept and come back when Calm mode ends.
   final bool calmMode;
 
+  /// Quicker but less natural answers (the light model first). Off = the
+  /// smart brain: more natural Darija, a few seconds slower.
+  final bool fastBrain;
+
   /// A connected robot with motors may move (off by default). Calm mode
   /// also blocks motion.
   final bool motionEnabled;
@@ -209,6 +214,7 @@ class AppSettings {
     bool? mimoMigrated,
     bool? calmMode,
     bool? motionEnabled,
+    bool? fastBrain,
     bool? cameraRationaleSeen,
     bool? keepScreenOn,
     bool clearDeviceVoice = false,
@@ -258,6 +264,7 @@ class AppSettings {
       mimoMigrated: mimoMigrated ?? this.mimoMigrated,
       calmMode: calmMode ?? this.calmMode,
       motionEnabled: motionEnabled ?? this.motionEnabled,
+      fastBrain: fastBrain ?? this.fastBrain,
       cameraRationaleSeen: cameraRationaleSeen ?? this.cameraRationaleSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
@@ -304,6 +311,7 @@ class AppSettings {
     'mimoMigrated': mimoMigrated,
     'calmMode': calmMode,
     'motionEnabled': motionEnabled,
+    'fastBrain': fastBrain,
   };
 
   /// Trims, collapses whitespace, drops control/markup characters, caps length.
@@ -378,6 +386,7 @@ class AppSettings {
       mimoMigrated: pick('mimoMigrated', d.mimoMigrated),
       calmMode: pick('calmMode', d.calmMode),
       motionEnabled: pick('motionEnabled', d.motionEnabled),
+      fastBrain: pick('fastBrain', d.fastBrain),
     );
   }
 

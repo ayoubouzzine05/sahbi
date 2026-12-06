@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/backend_client.dart';
 import 'robot_voice_fx.dart';
+import 'speech_chunks.dart';
 import 'voice_types.dart';
 
 /// Backend `/v1/tts` (Gemini TTS male/female voices, or Azure ar-MA
@@ -20,7 +22,8 @@ class CloudTts implements TtsProvider {
     required this.gender,
     required this.rate,
     required this.pitch,
-  });
+    TtsCache? cache,
+  }) : cache = cache ?? TtsCache();
 
   final BackendClient _client;
   final bool Function() isConfigured;
@@ -54,65 +57,117 @@ class CloudTts implements TtsProvider {
     _ => 'ar-MA',
   };
 
+  /// Audio of recent lines, keyed by text + voice settings.
+  final TtsCache cache;
+
+  /// Total synthesis requests sent to the server (Debug screen).
+  int requests = 0;
+
+  /// Time to the first sound of the last line (Debug screen).
+  Duration? lastFirstAudio;
+
+  Future<Uint8List> _audio(String text, String locale) async {
+    final g = gender();
+    final r = (rate() * 2).clamp(0.5, 2.0).toDouble();
+    final pi = pitch().clamp(0.5, 2.0).toDouble();
+    final k = TtsCache.key(text, locale, g, r, pi);
+    final hit = cache.get(k);
+    if (hit != null) return hit;
+    requests++;
+    var bytes = await _client.synthesize(
+      text: text,
+      language: locale,
+      // The backend picks a voice for this gender (Gemini prebuilt voice
+      // or the Azure ar-MA voice).
+      gender: g,
+      rate: r,
+      pitch: pi,
+    );
+    // Same small-robot voice as the main one (Gemini returns WAV).
+    if (_isWav(bytes)) bytes = RobotVoiceFx.processWav(bytes);
+    cache.put(k, bytes);
+    return bytes;
+  }
+
+  /// Starts synthesis now; an error is kept for whoever awaits it later
+  /// (never reported as uncaught if playback stops first).
+  Future<Uint8List> _prefetch(String text, String locale) {
+    final f = _audio(text, locale);
+    f.ignore();
+    return f;
+  }
+
+  static bool _isWav(Uint8List b) =>
+      b.length > 4 && String.fromCharCodes(b.sublist(0, 4)) == 'RIFF';
+
   @override
   Stream<TtsEvent> speak(String text, {required String language}) {
     _ctrl?.close();
     final ctrl = StreamController<TtsEvent>();
     _ctrl = ctrl;
+    final t0 = DateTime.now();
     () async {
-      File? file;
+      final locale = _azureLocale(language);
+      // Sentence by sentence: the next one is synthesised while the
+      // current one plays, so the first words come out sooner.
+      final parts = [...splitForSpeech(text)];
+      if (parts.isEmpty) parts.add(text);
+      var played = 0;
+      Future<Uint8List>? next = _prefetch(parts.first, locale);
       try {
-        final locale = _azureLocale(language);
-        var bytes = await _client.synthesize(
-          text: text,
-          language: locale,
-          // The backend picks a voice for this gender (Gemini prebuilt voice
-          // or the Azure ar-MA voice).
-          gender: gender(),
-          rate: (rate() * 2).clamp(0.5, 2.0),
-          pitch: pitch().clamp(0.5, 2.0),
-        );
-        if (ctrl.isClosed) return;
-        final dir = await getTemporaryDirectory();
-        // Gemini returns WAV, Azure MP3: name the file after the content.
-        final isWav =
-            bytes.length > 4 &&
-            String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF';
-        // Same small-robot voice as the main one.
-        if (isWav) bytes = RobotVoiceFx.processWav(bytes);
-        file = File(
-          '${dir.path}/sahbi_tts_${DateTime.now().millisecondsSinceEpoch}'
-          '${isWav ? '.wav' : '.mp3'}',
-        );
-        await file.writeAsBytes(bytes, flush: true);
-        final p = _player ??= AudioPlayer();
-        await p.setFilePath(file.path);
-        if (ctrl.isClosed) return;
-        ctrl.add(const TtsStarted());
-        await p.play();
-        // play() completes when playback stops (end or stop()).
-        if (!ctrl.isClosed) {
-          ctrl.add(
-            TtsDone(
-              interrupted: p.processingState != ProcessingState.completed,
-            ),
+        for (var i = 0; i < parts.length; i++) {
+          final bytes = await next!;
+          next = i + 1 < parts.length ? _prefetch(parts[i + 1], locale) : null;
+          if (ctrl.isClosed) break;
+          final dir = await getTemporaryDirectory();
+          final file = File(
+            '${dir.path}/sahbi_tts_${DateTime.now().microsecondsSinceEpoch}'
+            '${_isWav(bytes) ? '.wav' : '.mp3'}',
           );
-          await ctrl.close();
+          try {
+            await file.writeAsBytes(bytes, flush: true);
+            final p = _player ??= AudioPlayer();
+            await p.setFilePath(file.path);
+            if (ctrl.isClosed) break;
+            if (played == 0) {
+              lastFirstAudio = DateTime.now().difference(t0);
+              ctrl.add(const TtsStarted());
+            }
+            await p.play();
+            played++;
+            // play() completes when playback stops (end or stop()).
+            if (p.processingState != ProcessingState.completed) {
+              if (!ctrl.isClosed) {
+                ctrl.add(const TtsDone(interrupted: true));
+                await ctrl.close();
+              }
+              break;
+            }
+          } finally {
+            try {
+              await file.delete();
+            } catch (_) {}
+          }
         }
-      } on BackendException catch (e) {
         if (!ctrl.isClosed) {
-          ctrl.add(TtsFailure('${e.code.name}: ${e.message}'));
+          ctrl.add(const TtsDone());
           await ctrl.close();
         }
       } catch (e) {
         if (!ctrl.isClosed) {
-          ctrl.add(TtsFailure('$e'));
+          // Something was already said: end there rather than letting the
+          // caller repeat the whole answer with another voice.
+          ctrl.add(
+            played > 0
+                ? const TtsDone()
+                : TtsFailure(
+                    e is BackendException
+                        ? '${e.code.name}: ${e.message}'
+                        : '$e',
+                  ),
+          );
           await ctrl.close();
         }
-      } finally {
-        try {
-          await file?.delete();
-        } catch (_) {}
       }
     }();
     return ctrl.stream;

@@ -18,6 +18,9 @@ import '../face/robot_face.dart';
 import '../personality/emotion.dart';
 import '../personality/emotion_animation_mapper.dart';
 import '../personality/emotion_detector.dart';
+import '../voice/cloud_tts.dart';
+import '../voice/live_voice_tts.dart';
+import '../voice/voice_controller.dart';
 
 /// The owner's workbench (personal build): latency, face FPS, the last 50
 /// things MIMO did, the music queue, a face lab, the bodies, live camera
@@ -152,6 +155,7 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
                 'network=${net.hasNetwork} backend=${net.backendReachable} '
                 'lastError=${net.lastError?.name}\n'
                 'stt=${voice.activeStt} tts=${voice.activeTts}\n'
+                '${_voiceLine(voice)}\n'
                 'voiceState=${voice.state.name} lastVoiceError=${voice.lastError}',
                 style: _mono,
               ),
@@ -375,6 +379,37 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
     );
   }
 
+  /// Which voice really spoke, why the main one failed, cache stats.
+  String _voiceLine(VoiceController voice) {
+    final fb = ref.read(cloudTtsProvider);
+    final server = ref.read(backendTtsProvider);
+    final b = StringBuffer('voice=${voice.speakingVoice}');
+    if (fb is FallbackTts) {
+      if (fb.primaryCooling) b.write(' (live cooling)');
+      final f = fb.lastPrimaryFailure;
+      if (f != null) b.write('\n  live failed: ${_short(f)}');
+    }
+    final until = voice.cloudTtsCoolingUntil;
+    if (until != null && until.isAfter(DateTime.now())) {
+      b.write('\n  phone voice until ${_hms(until)}');
+    }
+    final tf = voice.lastTtsFailure;
+    if (tf != null) b.write('\n  tts failed: ${_short(tf)}');
+    if (server is CloudTts) {
+      final c = server.cache;
+      final fa = server.lastFirstAudio;
+      b.write(
+        '\n  server tts: ${server.requests} req, cache ${c.length} '
+        '(${(c.bytes / 1024).round()} KB, hit ${c.hits}/${c.hits + c.misses})'
+        '${fa == null ? '' : ', first audio ${fa.inMilliseconds} ms'}',
+      );
+    }
+    return b.toString();
+  }
+
+  static String _short(String s) =>
+      s.length > 80 ? '${s.substring(0, 80)}…' : s;
+
   Widget _chip(String t) => Container(
     margin: const EdgeInsets.only(top: 3),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -455,6 +490,7 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
         ],
       },
       'face_fps': FaceStats.fps.value.round(),
+      'voice': _voiceLine(ref.read(voiceControllerProvider)),
       'bodies': [
         for (final b in hub.bodies)
           {

@@ -80,6 +80,15 @@ class VoiceController extends ChangeNotifier {
   /// 'cloud' | 'device' | 'off'
   String activeTts = 'device';
 
+  /// Which voice actually spoke the last line: live | server | phone.
+  String speakingVoice = '–';
+
+  /// Why the main voice last failed (null = it worked).
+  String? get lastTtsFailure => _lastTtsFailure;
+
+  /// The main voice is skipped (phone voice used) until this time.
+  DateTime? get cloudTtsCoolingUntil => _cloudTtsFailedUntil;
+
   /// Incremented on every TTS word-boundary callback.
   final ValueNotifier<int> wordPulse = ValueNotifier(0);
 
@@ -342,6 +351,12 @@ class VoiceController extends ChangeNotifier {
             switch (e) {
               case TtsStarted():
                 tracer?.mark(LatencyStage.firstAudio);
+                speakingVoice = p is LabelledTts
+                    ? (p as LabelledTts).activeLabel
+                    : p.id == 'device'
+                    ? 'phone'
+                    : p.id;
+                notifyListeners();
               case TtsWord():
                 hasWordTimings = true;
                 wordPulse.value++;

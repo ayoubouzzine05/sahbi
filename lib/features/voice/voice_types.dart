@@ -110,6 +110,12 @@ abstract class TtsProvider {
   Future<void> stop();
 }
 
+/// A TTS that switches between engines and can say which one spoke last
+/// ('live' | 'server').
+abstract interface class LabelledTts {
+  String get activeLabel;
+}
+
 /// Maps reply language → preferred BCP-47 locales, best first.
 List<String> preferredLocales(String replyLanguage) => switch (replyLanguage) {
   'fr' => ['fr-FR', 'fr-MA', 'fr-CA', 'fr'],

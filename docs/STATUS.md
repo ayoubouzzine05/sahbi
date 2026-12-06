@@ -361,3 +361,16 @@ The free Render plan sleeps after 15 min. Before this change, the 6 s health che
   - `robot_body_test` (21), `link_body_test` (16), `replay_test` (4), with the harness in `test/support/replay.dart`;
   - 13 act goldens.
 - **Not yet on the Debug screen:** alarms (they arrive with §7).
+
+## v3 step 2: speed + Darija (NOT VERIFIED on a phone)
+
+| Item | State |
+|---|---|
+| Smart brain: `gemini-4-hydrogen` first (6 s head start), then the fast chain; prompt v1.10.0 | DONE, deployed (`12c002e`), health shows `smart_model` |
+| Settings → "Fast brain" switch, sent as `settings.brain` (smart / fast) | DONE (unit test) |
+| Fast path on the phone, no AI / no internet: time (Moroccan "qsam" style, "ربعة غير ربع"), date (Moroccan month names), kitchen timers (set / cancel / time left, Darija + fr + en + Arabic digits) | DONE (`fast_path_test` 21, chat test). Timers ring only while the app runs (real alarms: §7 later) |
+| Server voice: first sentence synthesised and played while the next one is made; LRU audio cache (48 clips / 12 MB) | DONE (`speech_chunks_test`); playback NOT VERIFIED on a phone |
+| Spoken filler ("تسنا شوية، كنفكر…", rotates) when an answer takes > 3 s; no bubble, mic stays closed | DONE (chat tests) |
+| Honest spoken line when the server fails (no internet / timeout / too many / server) | DONE (chat test) |
+| Debug: latency p50/p95 per stage (step 1) + which voice spoke (live / server / phone), why the live voice failed, phone-voice cooldown, server-TTS cache stats | DONE |
+| Real token streaming from the backend | NOT DONE: the backend still sends the finished reply in fake chunks; the smart model's 3–5 s is the main wait |

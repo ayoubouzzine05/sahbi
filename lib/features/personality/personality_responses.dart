@@ -13,7 +13,11 @@ class Line {
     required this.en,
     this.emotion = Emotion.happy,
     this.intensity = 0.6,
+    this.ttsDarija,
   });
+
+  /// Spoken Darija when it differs from the bubble (numbers in words…).
+  final String? ttsDarija;
 
   final String darijaAr;
   final String darijaLatin;
@@ -37,14 +41,27 @@ class Line {
     }
   }
 
-  /// Text for TTS (always Arabic script for Darija).
-  String tts(String replyLanguage) => switch (replyLanguage) {
+  /// Text for TTS (always Arabic script for Darija), without emojis.
+  String tts(String replyLanguage) => stripEmoji(switch (replyLanguage) {
     'ar' => msa,
     'fr' => fr,
     'en' => en,
-    _ => darijaAr,
-  };
+    _ => ttsDarija ?? darijaAr,
+  });
 }
+
+/// Removes emojis / pictographs so the voice never reads them.
+String stripEmoji(String s) => s
+    .replaceAll(
+      RegExp(
+        r'[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]',
+        unicode: true,
+      ),
+      '',
+    )
+    .replaceAll(RegExp(r'\s+—\s+'), '، ')
+    .replaceAll(RegExp(r'\s{2,}'), ' ')
+    .trim();
 
 enum OfflineIntent { greeting, howAreYou, whoAreYou, thanks, joke, bye, love }
 

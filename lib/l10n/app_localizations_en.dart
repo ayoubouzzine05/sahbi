@@ -1066,4 +1066,11 @@ class L10nEn extends L10n {
   @override
   String get motionSubtitle =>
       'Lets a connected robot with motors move. Safety stops live in the robot.';
+
+  @override
+  String get fastBrainTitle => 'Fast brain';
+
+  @override
+  String get fastBrainSubtitle =>
+      'Quicker answers, but the Darija is less natural. Off = smart brain (better Darija, a few seconds slower).';
 }

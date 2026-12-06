@@ -1059,4 +1059,11 @@ class L10nAr extends L10n {
   @override
   String get motionSubtitle =>
       'خلي الروبو (إلا كان متصل وعندو موتورات) يتحرك. الفرامل والسلامة فالروبو براسو.';
+
+  @override
+  String get fastBrainTitle => 'عقل سريع';
+
+  @override
+  String get fastBrainSubtitle =>
+      'أجوبة أسرع، ولكن الدارجة كتكون أقل طبيعية. مطفي = العقل الذكي (دارجة حسن، كيتعطل شي ثواني).';
 }

@@ -331,5 +331,7 @@
   "calmModeEyesHint": "Mode calme activé : les yeux restent fermés.",
   "calmModeTurnOff": "Désactiver",
   "motionTitle": "Mouvements du robot",
-  "motionSubtitle": "Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot."
+  "motionSubtitle": "Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot.",
+  "fastBrainTitle": "Cerveau rapide",
+  "fastBrainSubtitle": "Réponses plus rapides, mais darija moins naturelle. Désactivé = cerveau intelligent (meilleure darija, quelques secondes de plus)."
 }

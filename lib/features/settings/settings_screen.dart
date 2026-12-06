@@ -207,6 +207,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: (v) => _set((x) => x.copyWith(calmMode: v)),
               ),
             ),
+            ZelligeCard(
+              child: SwitchListTile(
+                key: const Key('fast_brain_switch'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.bolt_rounded),
+                title: Text(l.fastBrainTitle),
+                subtitle: Text(
+                  l.fastBrainSubtitle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: s.fastBrain,
+                onChanged: (v) => _set((x) => x.copyWith(fastBrain: v)),
+              ),
+            ),
 
             // ---- Language
             _section(l.secLanguage),
