@@ -58,7 +58,7 @@ const app: FastifyInstance = buildServer({
   youtube: youtube.mode === 'none' ? null : (q: string) => youtube.findWithStats(q),
   youtubeMode: youtube.mode,
   images: (q: string) => wikimedia.search(q),
-  diag: llm instanceof GeminiProvider ? () => (llm as GeminiProvider).probe() : null,
+  diag: llm instanceof GeminiProvider ? (sample) => (llm as GeminiProvider).probe(sample) : null,
   stt: isSttConfigured(config)
     ? config.stt.provider === 'azure'
       ? new AzureSttProvider(config.stt.azureKey, config.stt.azureRegion)

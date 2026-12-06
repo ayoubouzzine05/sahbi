@@ -75,6 +75,18 @@ describe('hedged chat requests (slow first model)', () => {
     ]);
     expect(r[1]!.detail).toContain('RESOURCE_EXHAUSTED');
   });
+
+  it('probe with a sample sends the system prompt and returns each model answer', async () => {
+    const bodies: Array<Record<string, any>> = []; // eslint-disable-line @typescript-eslint/no-explicit-any -- loose JSON view
+    const f = (async (_u: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(init!.body as string));
+      return ok('لاباس الحمد لله، وانت؟');
+    }) as unknown as typeof fetch;
+    const r = await new GeminiProvider({ ...base, model: 'a', fallbackModels: ['b'] }, f).probe({ system: 'Darija rules', text: 'كيداير؟' });
+    expect(r.map((x) => x.text)).toEqual(['لاباس الحمد لله، وانت؟', 'لاباس الحمد لله، وانت؟']);
+    expect(bodies[0]!.systemInstruction.parts[0].text).toBe('Darija rules');
+    expect(bodies[0]!.contents[0].parts[0].text).toBe('كيداير؟');
+  });
 });
 
 describe('Gemini speech recognition', () => {

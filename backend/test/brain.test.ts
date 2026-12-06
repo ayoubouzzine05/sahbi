@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeVerification, extractJson, runChat, summarise, type ChatEvent } from '../src/brain/chat.js';
 import { estimateTokens, fillPrompt, promptVersion, trimHistory } from '../src/brain/context.js';
+import { darijaProbeSystem } from '../src/build-server.js';
 import { ChatRequestSchema } from '../src/brain/schema.js';
 import { ServiceError } from '../src/errors.js';
 import { ScriptedLlm } from '../src/providers/llm/scripted.js';
@@ -174,6 +175,17 @@ describe('helpers', () => {
     expect(fillPrompt(PROMPT, req())).toContain('Do not pretend to remember');
     expect(fillPrompt(PROMPT, req('x', { memory: { facts: ['likes atay'] } }))).toContain('likes atay');
   });
+  it('the shipped prompt teaches natural Darija, not translated fus7a', async () => {
+    const { readFileSync } = await import('node:fs');
+    const real = readFileSync(new URL('../prompts/sahbi.md', import.meta.url), 'utf8');
+    expect(real).toContain('THINK directly in Darija');
+    expect(real).toContain('Example exchanges');
+    expect(real).toContain('no Arabizi words inside it');
+    const sys = darijaProbeSystem(real);
+    expect(sys).toContain('THINK directly in Darija');
+    expect(sys).not.toContain('display_text');
+  });
+
   it('the shipped prompt fills every placeholder', async () => {
     const { readFileSync } = await import('node:fs');
     const real = readFileSync(new URL('../prompts/sahbi.md', import.meta.url), 'utf8');

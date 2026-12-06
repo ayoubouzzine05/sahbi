@@ -160,11 +160,17 @@ export class GeminiProvider implements LlmProvider {
   lastModel = '';
 
   /** Times a tiny request on every model in parallel (no user content). */
-  async probe(): Promise<Array<{ model: string; status: number | string; ms: number; detail?: string }>> {
+  /**
+   * Times every model in parallel. With [sample] each model also answers that
+   * message under that system prompt and the answer text is returned, so the
+   * Darija quality of the models can be compared side by side.
+   */
+  async probe(sample?: { system: string; text: string }): Promise<Array<{ model: string; status: number | string; ms: number; detail?: string; text?: string }>> {
     const level = thinkingLevel(this.opts.reasoningEffort);
     const body = JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: 'Reply with the single word: ok' }] }],
-      generationConfig: { maxOutputTokens: 256, ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}) },
+      ...(sample ? { systemInstruction: { parts: [{ text: sample.system }] } } : {}),
+      contents: [{ role: 'user', parts: [{ text: sample ? sample.text : 'Reply with the single word: ok' }] }],
+      generationConfig: { maxOutputTokens: sample ? 1024 : 256, ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}) },
     });
     return Promise.all(
       this.models.map(async (model) => {
@@ -179,6 +185,7 @@ export class GeminiProvider implements LlmProvider {
             signal: ctrl.signal,
           });
           let detail: string | undefined;
+          let text: string | undefined;
           if (!res.ok) {
             try {
               const j = (await res.json()) as { error?: { status?: string; message?: string } };
@@ -186,10 +193,21 @@ export class GeminiProvider implements LlmProvider {
             } catch {
               /* not JSON */
             }
+          } else if (sample) {
+            try {
+              const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> };
+              text = (j.candidates?.[0]?.content?.parts ?? [])
+                .filter((p) => !p.thought && typeof p.text === 'string')
+                .map((p) => p.text)
+                .join('')
+                .trim();
+            } catch {
+              /* not JSON */
+            }
           } else {
             await res.arrayBuffer();
           }
-          return { model, status: res.status, ms: Date.now() - t0, ...(detail ? { detail } : {}) };
+          return { model, status: res.status, ms: Date.now() - t0, ...(detail ? { detail } : {}), ...(text !== undefined ? { text } : {}) };
         } catch (err) {
           return { model, status: err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'error', ms: Date.now() - t0 };
         } finally {

@@ -33,7 +33,7 @@ export interface Deps {
   /** Free photos for "show me …" (GET /v1/images). */
   images?: ((query: string) => Promise<unknown[]>) | null;
   /** Times each chat model with a tiny prompt (GET /v1/diag/llm). */
-  diag?: (() => Promise<unknown>) | null;
+  diag?: ((sample?: { system: string; text: string }) => Promise<unknown>) | null;
   promptTemplate: string;
   logger?: boolean;
 }
@@ -251,12 +251,16 @@ export function buildServer(deps: Deps): FastifyInstance {
     );
 
     // Latency of each chat model (tiny fixed prompt, no user content). At most once per 30 s.
+    // `?q=<Darija message>` (max 300 chars): every model also answers it with the
+    // prompt's Darija rules, to compare how natural each model's Darija is.
     let lastDiag = 0;
-    app.get('/v1/diag/llm', { preHandler: requireAuth }, async (_req, reply) => {
+    app.get('/v1/diag/llm', { preHandler: requireAuth }, async (req, reply) => {
       if (!deps.diag) return sendError(reply, notConfigured('Model diagnostics'));
       if (Date.now() - lastDiag < 30000) return reply.code(429).send({ error: { code: 'rate_limited', message: 'Try again in 30 s' } });
       lastDiag = Date.now();
-      return { models: await deps.diag(), hedgeMs: config.llm.hedgeMs, timeoutMs: config.llm.timeoutMs };
+      const q = typeof (req.query as { q?: unknown }).q === 'string' ? ((req.query as { q: string }).q).trim().slice(0, 300) : '';
+      const sample = q ? { system: darijaProbeSystem(deps.promptTemplate), text: q } : undefined;
+      return { models: await deps.diag(sample), hedgeMs: config.llm.hedgeMs, timeoutMs: config.llm.timeoutMs };
     });
 
     app.post('/v1/stt', { preHandler: requireAuth, bodyLimit: config.audioBodyLimitBytes }, async (req, reply) => {
@@ -322,4 +326,15 @@ export function buildServer(deps: Deps): FastifyInstance {
   void app.register(routes);
 
   return app;
+}
+
+/** System prompt for `/v1/diag/llm?q=`: the shipped Darija rules, plain-text answer. */
+export function darijaProbeSystem(template: string): string {
+  const start = template.indexOf('### How to write real Darija');
+  const end = template.indexOf('- `display_text` script', start);
+  const rules = start >= 0 ? template.slice(start, end > start ? end : undefined) : '';
+  return [
+    'You are MIMO, a small, funny Moroccan robot buddy from Casablanca. Reply in Moroccan Darija written in Arabic script, 1 to 3 short spoken sentences, plain text only.',
+    rules,
+  ].join('\n\n');
 }
