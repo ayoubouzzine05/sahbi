@@ -10,6 +10,7 @@ import '../../core/connectivity.dart';
 import '../../core/error_log.dart';
 import '../brain/brain_models.dart';
 import '../brain/command_parser.dart';
+import '../behavior/novelty.dart';
 import '../brain/fast_path.dart';
 import '../timers/timer_service.dart';
 import '../face/face_act.dart';
@@ -86,6 +87,30 @@ class ChatHooks {
   /// "nl3bo" / "7ajitek" / "quiz": starts a mini-game and returns what MIMO
   /// says first (null = no game started).
   final Line? Function(String text)? startGame;
+
+  /// The same hooks with some replaced (the UI layer adds navigation and
+  /// the mic flow on top of the provider's hooks without dropping them).
+  ChatHooks copyWith({
+    void Function(AppSettings Function(AppSettings) update)? updateSettings,
+    VoidCallback? openSettings,
+    VoidCallback? openMusic,
+    VoidCallback? openCamera,
+    Future<bool> Function()? requestListen,
+  }) => ChatHooks(
+    updateSettings: updateSettings ?? this.updateSettings,
+    openSettings: openSettings ?? this.openSettings,
+    openMusic: openMusic ?? this.openMusic,
+    openCamera: openCamera ?? this.openCamera,
+    requestListen: requestListen ?? this.requestListen,
+    wakeBackend: wakeBackend,
+    currentView: currentView,
+    userSpoke: userSpoke,
+    lookAround: lookAround,
+    game: game,
+    startGame: startGame,
+    tracer: tracer,
+    actions: actions,
+  );
 }
 
 /// The single pipeline for typed AND spoken input:
@@ -290,6 +315,17 @@ class ChatController extends ChangeNotifier {
     r'(?:chouf|chof|tchouf|tchof|chno kayn|achno kayn|ach kayn|chno kain)\s+(?:chno kayn\s+|ach kayn\s+)?(?:9damek|qodamek|9damk|dork|dorr|7dak|hdak|lbit|l bit|lbayt|lte7t|lt7t|lfo9|mn lor|lor|lkhelf|f lbit|f dar)|(?:lcamera|camera|lkamira)\s+(?:lor|dyal lor|lkhelfiya|lkhalfiya)|look around|what s in front of you|whats in front of you|what is in front of you|look behind|regarde autour|regarde devant toi|qu est ce qu il y a devant toi|derriere toi|شوف شنو كاين قدامك|شوف قدامك|شنو كاين قدامك|شوف البيت|دور شوف|شوف اللور|الكاميرا اللورانية|الكاميرا اللي لور',
   );
 
+  static final _trickRe = RegExp(
+    r'(?:wrini|werini|dir|dir lia|dir liya|3tini)\s+(?:chi|wa7d)\s+(?:trick|tri9|7araka|7arka|l3ba|haraka)|(?:chi|wa7d)\s+(?:trick|7araka)\s+jdida|t3llemti\s+chi|t3lemti\s+chi|chno t3llemti|chno t3lemti|montre moi un tour|fais un tour|un tour de magie|chow me a trick|show me a trick|do a trick|any new tricks|(?:وريني|دير|دير ليا)\s+(?:شي|واحد)\s+(?:حركه|تريك|حركة)|شنو تعلمتي|تعلمتي شي',
+  );
+
+  /// MIMO asked to play and waits for "ah" / "la" until then.
+  DateTime? _playOfferUntil;
+
+  /// Called after MIMO asked to play (life engine initiative).
+  void offerPlay({Duration window = const Duration(seconds: 60)}) =>
+      _playOfferUntil = _clock().add(window);
+
   static final _gameRe = RegExp(
     r'(?:^|\s)(?:nl3bo|nla3bo|nl3bou|yallah nl3bo|l3eb m3aya|l3b m3aya|bghit nl3eb|7ajitek|7ajiti|7ajia|7jaya|devinette|riddle|quiz|lets play|let s play|on joue|jouons|joue avec moi|نلعبو|يالله نلعبو|لعب معايا|حاجيتك|حجايه|حاجيه|سؤال بثلاث|سرعه)(?:\s|$)',
   );
@@ -333,6 +369,9 @@ class ChatController extends ChangeNotifier {
     robotTalking = false;
     shownImages = const []; // a new subject: the old photos leave the face
     shownImagesQuery = null;
+    // Back after hours while MIMO felt lonely (checked before this input
+    // counts as company).
+    final missed = companion.life.missedYou();
     companion.interact();
     hooks.userSpoke?.call();
     _wasSpeaking = voice.state == VoiceState.speaking;
@@ -357,12 +396,14 @@ class ChatController extends ChangeNotifier {
     // Character: an insult makes him sulk, sorry / "kanbghik" makes up.
     switch (companion.temper.heard(text)) {
       case TemperChange.insulted:
+        companion.life.insulted();
         companion.startSulkFace();
         voice.setThinking(false);
         final line = TemperLines.pick(TemperLines.insulted);
         await _say(_sahbi(line, ChatKind.command));
         return;
       case TemperChange.madeUp:
+        companion.life.sweetWord();
         companion.madeUp();
         if (text.split(RegExp(r'\s+')).length <= 4) {
           voice.setThinking(false);
@@ -372,6 +413,70 @@ class ChatController extends ChangeNotifier {
         }
       case TemperChange.none:
         break;
+    }
+
+    // MIMO asked to play: "ah / wakha" starts a game, "la" declines.
+    final offer = _playOfferUntil;
+    if (offer != null) {
+      _playOfferUntil = null;
+      if (_clock().isBefore(offer)) {
+        final yes = PlayLines.answer(normalizeText(text));
+        if (yes == true) {
+          const kinds = ['7ajitek', 'quiz', '7ajitek'];
+          final first = hooks.startGame?.call(kinds[_id % kinds.length]);
+          if (first != null) {
+            companion.life.played();
+            voice.setThinking(false);
+            await _say(
+              _sahbi(first, ChatKind.command),
+              emotion: first.emotion,
+              intensity: first.intensity,
+            );
+            return;
+          }
+        } else if (yes == false) {
+          voice.setThinking(false);
+          await _say(
+            _sahbi(PlayLines.declined, ChatKind.command),
+            emotion: PlayLines.declined.emotion,
+            intensity: PlayLines.declined.intensity,
+          );
+          return;
+        }
+      }
+    }
+
+    // "Wrini chi 7araka" / "show me a trick": one of the tricks it knows
+    // (the one learned this week first).
+    final tricks = companion.tricks;
+    if (tricks != null && _trickRe.hasMatch(normalizeText(text))) {
+      final t =
+          tricks.toAnnounce ??
+          companion.novelty.pick<Trick>('trick', tricks.unlocked, (t) => t.id);
+      tricks.announced = tricks.toAnnounce == null ? tricks.announced : t.id;
+      companion.playTrick(t, silent: true);
+      voice.setThinking(false);
+      hooks.actions?.add('trick', t.id);
+      await _say(
+        _sahbi(t.line, ChatKind.command),
+        emotion: t.line.emotion,
+        intensity: t.line.intensity,
+      );
+      return;
+    }
+
+    // Back after a long time: a happy "I missed you" to a greeting.
+    if (missed) {
+      companion.play(FaceAct.love);
+      if (responses.detectIntent(text) == OfflineIntent.greeting) {
+        voice.setThinking(false);
+        await _say(
+          _sahbi(PlayLines.missedYou, ChatKind.command),
+          emotion: PlayLines.missedYou.emotion,
+          intensity: PlayLines.missedYou.intensity,
+        );
+        return;
+      }
     }
 
     // Mini-game: the answer to MIMO's riddle / question (offline check).
@@ -389,6 +494,7 @@ class ChatController extends ChangeNotifier {
     if (_gameRe.hasMatch(normalizeText(text))) {
       final first = hooks.startGame?.call(text);
       if (first != null) {
+        companion.life.played();
         voice.setThinking(false);
         await _say(
           _sahbi(first, ChatKind.command),
@@ -742,7 +848,9 @@ class ChatController extends ChangeNotifier {
               ? 'music playing: ${music.snapshot.current?.title ?? ''}'
               : 'idle',
           ?companion.temper.moodForBrain,
+          'feels ${companion.life.mood}',
         ].join('; '),
+        if (proactive) 'recent_remarks': companion.novelty.last('remark', 8),
       },
     };
   }
@@ -908,6 +1016,10 @@ class ChatController extends ChangeNotifier {
     }
     context.add('assistant', r.displayText);
     unawaited(memory.addChat('assistant', r.displayText));
+    if (proactive) {
+      final d = r.displayText.trim();
+      companion.novelty.use('remark', d.length > 120 ? d.substring(0, 120) : d);
+    }
     notifyListeners();
 
     hooks.actions?.add(

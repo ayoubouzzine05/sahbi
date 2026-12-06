@@ -18,12 +18,17 @@ import '../features/body/body_hub.dart';
 import '../features/body/body_sync.dart';
 import '../features/body/phone_body.dart';
 import '../features/behavior/initiative_scheduler.dart';
+import '../features/behavior/life_engine.dart';
+import '../features/behavior/novelty.dart';
 import '../features/behavior/mimo_behavior_engine.dart';
 import '../features/games/game_session.dart';
 import '../features/personality/companion_controller.dart';
 import '../features/personality/companion_lines.dart';
 import '../features/personality/idle_behavior.dart';
 import '../features/personality/shake.dart';
+import '../features/personality/pose.dart';
+import '../features/personality/sense_play.dart';
+import '../features/voice/hum.dart';
 import '../features/personality/voice_state.dart';
 import '../features/robot_link/robot_link_controller.dart';
 import '../features/personality/emotion.dart';
@@ -302,7 +307,29 @@ final Provider<void> bodyWiringProvider = Provider<void>((ref) {
 
 final ChangeNotifierProvider<CompanionController> companionProvider =
     ChangeNotifierProvider<CompanionController>((ref) {
+      SharedPreferences? prefs;
+      try {
+        prefs = ref.read(sharedPrefsProvider);
+      } catch (_) {
+        prefs = null; // tests without storage: nothing is saved
+      }
+      final life = LifeEngine()..restore(prefs?.getString('mimo_life'));
+      final novelty = NoveltyBook()..restore(prefs?.getString('mimo_novelty'));
+      var installed = DateTime.tryParse(
+        prefs?.getString('mimo_installed_at') ?? '',
+      );
+      if (installed == null) {
+        installed = DateTime.now();
+        unawaited(
+          prefs?.setString('mimo_installed_at', installed.toIso8601String()),
+        );
+      }
+      final tricks = WeeklyTricks(installedAt: installed)
+        ..announced = prefs?.getString('mimo_trick_announced');
       final c = CompanionController(
+        life: life,
+        novelty: novelty,
+        tricks: tricks,
         behavior: MimoBehaviorEngine(
           scheduler: InitiativeScheduler(
             isQuiet: (h) => ref.read(settingsProvider).isQuietHour(h),
@@ -328,8 +355,113 @@ final ChangeNotifierProvider<CompanionController> companionProvider =
         c.idle.chatterEnabled = s.talksOnItsOwn;
         c.calm = s.calmMode;
       });
+      // Needs, recent picks and the announced trick survive restarts.
+      void save() {
+        final p = prefs;
+        if (p == null) return;
+        unawaited(p.setString('mimo_life', life.toJson()));
+        unawaited(p.setString('mimo_novelty', novelty.toJson()));
+        final a = tricks.announced;
+        if (a != null) unawaited(p.setString('mimo_trick_announced', a));
+      }
+
+      final saver = Timer.periodic(const Duration(minutes: 1), (_) {
+        try {
+          if (ref.read(musicControllerProvider).playing) life.musicMinute();
+        } catch (_) {}
+        save();
+      });
+      ref.onDispose(() {
+        saver.cancel();
+        save();
+      });
       c.start();
       return c;
+    });
+
+/// MIMO's hums (Calm mode, small nonverbal reactions), made on the phone.
+final humProvider = Provider<HumPlayer>((ref) {
+  final h = HumPlayer(
+    enabled: () => ref.read(settingsProvider).ttsMode != TtsMode.off,
+  );
+  ref.onDispose(() => unawaited(h.dispose()));
+  return h;
+});
+
+/// Sensor play + mute gesture + "say it or hum it" (roadmap step 3).
+final ChangeNotifierProvider<SensePlay> sensePlayProvider =
+    ChangeNotifierProvider<SensePlay>((ref) {
+      final companion = ref.read(companionProvider);
+      final chat = ref.read(chatControllerProvider);
+      final voice = ref.read(voiceControllerProvider);
+      final wake = ref.read(wakeNameProvider);
+      final hum = ref.read(humProvider);
+      var suspended = false;
+      final sp = SensePlay(
+        companion: companion,
+        say: (line) async {
+          await voice.interrupt();
+          await chat.sayLocal(line, robotInitiated: true);
+        },
+        hum: (k) => unawaited(hum.play(k)),
+        calm: () => ref.read(settingsProvider).calmMode,
+        quiet: () => companion.behavior.scheduler.quietNow(),
+        canTalk: () =>
+            wake.foreground &&
+            !wake.externallyBlocked &&
+            voice.state == VoiceState.idle &&
+            !chat.busy &&
+            !ref.read(musicControllerProvider).playing,
+        applyMute: (on) {
+          if (on) {
+            unawaited(chat.stop());
+            ref.read(conversationProvider).end();
+            if (!suspended) {
+              suspended = true;
+              wake.suspend();
+              ref.read(mimoWakeProvider).suspend();
+            }
+          } else if (suspended) {
+            suspended = false;
+            wake.resume();
+            ref.read(mimoWakeProvider).resume();
+          }
+        },
+        log: (a, d) => ref.read(actionLogProvider).add('sense', a, d),
+      );
+      companion.onHum = (k) => sp.hmm(k);
+      // Phone sensors: picked up, tilted, face down / up.
+      final pose = PoseWatcher(
+        events: () => ref.read(bodyHubProvider).imu.map((e) => (e.x, e.y, e.z)),
+        onEvent: (e) {
+          // Face up must always work (it ends the mute); the rest follows
+          // the "react to the phone" switch and not in the camera screen.
+          final s = ref.read(settingsProvider);
+          if (e != PoseEvent.faceUp &&
+              (!s.shakeReaction || wake.suspendedByScreen && !sp.muted)) {
+            return;
+          }
+          sp.onPose(e);
+        },
+      );
+      final life = AppLifecycleListener(
+        onStateChange: (st) => pose.setActive(st == AppLifecycleState.resumed),
+      );
+      final now = WidgetsBinding.instance.lifecycleState;
+      pose.setActive(now == null || now == AppLifecycleState.resumed);
+      // Camera covered → peekaboo.
+      final eyes = ref.read(robotEyesProvider);
+      eyes.onCovered = sp.onCovered;
+      ref.onDispose(() {
+        life.dispose();
+        pose.stop();
+        eyes.onCovered = null;
+        companion.onHum = null;
+        if (suspended) {
+          wake.resume();
+        }
+      });
+      return sp;
     });
 
 final ChangeNotifierProvider<ChatController> chatControllerProvider =
@@ -590,9 +722,40 @@ final proactiveProvider = Provider<void>((ref) {
   final behavior = companion.behavior;
   // The autonomous loop may only start something when nothing else is
   // going on and the user allows MIMO to talk by itself.
-  behavior.canAct = () => calm() && ref.read(settingsProvider).talksOnItsOwn;
+  behavior.canAct = () =>
+      calm() &&
+      ref.read(settingsProvider).talksOnItsOwn &&
+      !ref.read(sensePlayProvider).muted;
+  final sense = ref.read(sensePlayProvider);
+  final tricks = companion.tricks;
+
+  /// The trick learned this week, shown off once (instead of a remark).
+  Future<bool> announceTrick() async {
+    final t = tricks?.toAnnounce;
+    if (t == null) return false;
+    tricks!.announced = t.id;
+    ref.read(actionLogProvider).add('initiative', 'new trick', t.id);
+    await chat.sayLocal(WeeklyTricks.newTrickIntro, robotInitiated: true);
+    companion.playTrick(t, silent: true);
+    await chat.sayLocal(t.line, robotInitiated: true);
+    return true;
+  }
+
+  // An idle trick: its line when MIMO may talk, otherwise a happy hum.
+  companion.onTrick = (t) {
+    if (calm() &&
+        ref.read(settingsProvider).talksOnItsOwn &&
+        behavior.scheduler.canSpeak() &&
+        !sense.muted) {
+      behavior.scheduler.record();
+      unawaited(chat.sayLocal(t.line, robotInitiated: true));
+    } else {
+      sense.hmm(HumKind.happy);
+    }
+  };
 
   Future<void> remark() async {
+    if (await announceTrick()) return;
     final spoke = await chat.proactive();
     // Give the user a moment to answer without calling the name.
     if (spoke &&
@@ -630,6 +793,21 @@ final proactiveProvider = Provider<void>((ref) {
         unawaited(play(GameKind.trivia));
       case InitiativeKind.reaction:
         unawaited(play(GameKind.reaction));
+      case InitiativeKind.askPlay:
+        unawaited(() async {
+          final line = companion.novelty.pick(
+            'ask_play',
+            PlayLines.ask,
+            (l) => l.darijaLatin,
+          );
+          await chat.sayLocal(line, robotInitiated: true);
+          chat.offerPlay();
+          if (ref.read(settingsProvider).wakeByName &&
+              voice.state == VoiceState.idle &&
+              !music.playing) {
+            convo.start(robotInitiated: true, listenNow: true);
+          }
+        }());
     }
   };
 
@@ -677,6 +855,7 @@ final proactiveProvider = Provider<void>((ref) {
     games.removeListener(onGame);
     games.onReactionResult = null;
     companion.onInitiative = null;
+    companion.onTrick = null;
     behavior.canAct = () => false;
   });
 
@@ -727,6 +906,9 @@ final shakeProvider = Provider<ShakeWatcher>((ref) {
     enabled: () =>
         ref.read(settingsProvider).shakeReaction && !wake.externallyBlocked,
     onShake: () async {
+      final sense = ref.read(sensePlayProvider);
+      if (sense.muted) return;
+      companion.life.shaken();
       final r = mood.onShake(asleep: companion.idle.asleep);
       companion
         ..interact()
@@ -734,6 +916,13 @@ final shakeProvider = Provider<ShakeWatcher>((ref) {
       final wasSulking = companion.temper.sulking;
       companion.temper.shaken();
       if (!wasSulking && companion.temper.sulking) companion.startSulkFace();
+      // Calm mode / night: a grumble instead of words.
+      if (ref.read(settingsProvider).calmMode ||
+          companion.behavior.scheduler.quietNow()) {
+        await voice.interrupt();
+        sense.hmm(r.level >= 2 ? HumKind.grumble : HumKind.surprised);
+        return;
+      }
       await voice.interrupt();
       await chat.sayLocal(r.line, robotInitiated: true);
     },

@@ -93,6 +93,7 @@ class RobotFace extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.onPet,
+    this.onPalm,
     this.animate = true,
     this.fullScreen = false,
     this.semanticLabel,
@@ -105,6 +106,9 @@ class RobotFace extends StatefulWidget {
 
   /// Stroking the face back and forth (3 direction changes within 1.5 s).
   final VoidCallback? onPet;
+
+  /// A palm (3+ fingers at once) on the face: "shh".
+  final VoidCallback? onPalm;
 
   /// false = static frame (golden tests).
   final bool animate;
@@ -420,41 +424,52 @@ class _RobotFaceState extends State<RobotFace>
           // would otherwise show up as four bogus "scroll" actions.
           onTap: widget.onTap,
           onLongPress: widget.onLongPress,
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            onLongPress: widget.onLongPress,
-            onPanStart: (d) => _updateTouch(d.localPosition, size),
-            onPanUpdate: (d) {
-              _trackPet(d.delta.dx);
-              _updateTouch(d.localPosition, size);
+          child: Listener(
+            onPointerDown: (e) {
+              _pointers.add(e.pointer);
+              if (_pointers.length >= 3 && !_palmFired) {
+                _palmFired = true;
+                widget.onPalm?.call();
+              }
             },
-            onPanEnd: (_) => setState(() => _touch = null),
-            onPanCancel: () => setState(() => _touch = null),
-            child: RepaintBoundary(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _repaint,
-                builder: (context, _, _) => CustomPaint(
-                  size: size,
-                  painter: FacePainter(
-                    FaceFrame(
-                      params: widget.animate
-                          ? (_frameParams ?? _current)
-                          : _staticParams,
-                      blink: widget.animate ? _blinkAmount : 0,
-                      breath: widget.animate
-                          ? math.sin(_t * 2 * math.pi / 4)
-                          : 0,
-                      time: _t,
-                      listening: widget.inputs.listening,
-                      listenLevel: widget.inputs.listenLevel,
-                      musicNotes:
-                          widget.inputs.music && !widget.inputs.speaking,
-                      fullScreen: widget.fullScreen,
-                      dizzy: widget.animate ? _dizzy : 0,
-                      act: widget.animate ? _act : _previewAct,
-                      actT: widget.animate ? _actT : (_previewT ?? 0),
+            onPointerUp: _pointerGone,
+            onPointerCancel: _pointerGone,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              onPanStart: (d) => _updateTouch(d.localPosition, size),
+              onPanUpdate: (d) {
+                _trackPet(d.delta.dx);
+                _updateTouch(d.localPosition, size);
+              },
+              onPanEnd: (_) => setState(() => _touch = null),
+              onPanCancel: () => setState(() => _touch = null),
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _repaint,
+                  builder: (context, _, _) => CustomPaint(
+                    size: size,
+                    painter: FacePainter(
+                      FaceFrame(
+                        params: widget.animate
+                            ? (_frameParams ?? _current)
+                            : _staticParams,
+                        blink: widget.animate ? _blinkAmount : 0,
+                        breath: widget.animate
+                            ? math.sin(_t * 2 * math.pi / 4)
+                            : 0,
+                        time: _t,
+                        listening: widget.inputs.listening,
+                        listenLevel: widget.inputs.listenLevel,
+                        musicNotes:
+                            widget.inputs.music && !widget.inputs.speaking,
+                        fullScreen: widget.fullScreen,
+                        dizzy: widget.animate ? _dizzy : 0,
+                        act: widget.animate ? _act : _previewAct,
+                        actT: widget.animate ? _actT : (_previewT ?? 0),
+                      ),
                     ),
                   ),
                 ),
@@ -464,5 +479,13 @@ class _RobotFaceState extends State<RobotFace>
         );
       },
     );
+  }
+
+  final Set<int> _pointers = {};
+  bool _palmFired = false;
+
+  void _pointerGone(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.isEmpty) _palmFired = false;
   }
 }

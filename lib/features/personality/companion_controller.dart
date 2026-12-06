@@ -6,10 +6,13 @@ import 'package:flutter/widgets.dart';
 import '../../core/robot_body.dart';
 import '../behavior/behavior_models.dart';
 import '../behavior/initiative_scheduler.dart';
+import '../behavior/life_engine.dart';
+import '../behavior/novelty.dart';
 import '../behavior/mimo_behavior_engine.dart';
 import '../face/face_act.dart';
 import 'emotion.dart';
 import 'emotion_detector.dart';
+import 'hum_kind.dart';
 import 'idle_behavior.dart';
 import 'temper.dart';
 
@@ -21,15 +24,53 @@ class CompanionController extends ChangeNotifier {
     math.Random? random,
     Temper? temper,
     MimoBehaviorEngine? behavior,
+    LifeEngine? life,
+    NoveltyBook? novelty,
+    this.tricks,
   }) : idle = idle ?? IdleBehavior(),
        _r = random ?? math.Random(),
        temper = temper ?? Temper(random: random),
+       life = life ?? LifeEngine(random: random),
+       novelty = novelty ?? NoveltyBook(random: random),
        behavior =
            behavior ??
            MimoBehaviorEngine(
              scheduler: InitiativeScheduler(isQuiet: _defaultQuiet),
              random: random,
-           );
+           ) {
+    this.behavior.life = this.life;
+  }
+
+  /// Needs that make MIMO nap, ask to play, and talk more or less.
+  final LifeEngine life;
+
+  /// What it did lately (skits, tricks, lines), so it does not repeat.
+  final NoveltyBook novelty;
+
+  /// One new trick a week (null in tests that do not need it).
+  WeeklyTricks? tricks;
+
+  /// A trick started (idle or asked): the app says its line or hums.
+  void Function(Trick t)? onTrick;
+
+  Timer? _trickTimer;
+
+  /// Plays a trick's skits one after the other.
+  void playTrick(Trick t, {bool silent = false}) {
+    _trickTimer?.cancel();
+    life.trickDone();
+    novelty.use('trick', t.id);
+    var i = 0;
+    void next() {
+      if (i >= t.steps.length) return;
+      final a = t.steps[i++];
+      play(a);
+      _trickTimer = Timer(a.duration, next);
+    }
+
+    next();
+    if (!silent) onTrick?.call(t);
+  }
 
   static bool _defaultQuiet(int h) => h >= 23 || h < 8;
 
@@ -149,6 +190,7 @@ class CompanionController extends ChangeNotifier {
   /// Stroked on the face: heart eyes and a happy face. While sulking it
   /// takes about two strokes; returns 'madeUp', 'stillSulking' or 'happy'.
   String pet() {
+    life.petted();
     idle.interact();
     behave(BehaviorEvent.touched);
     _resetSkit();
@@ -171,6 +213,7 @@ class CompanionController extends ChangeNotifier {
 
   /// A finger poke on the face (not asleep): squish, grumble or sulk.
   PokeReaction poke() {
+    life.poked();
     idle.interact();
     behave(BehaviorEvent.touched);
     _resetSkit();
@@ -268,16 +311,31 @@ class CompanionController extends ChangeNotifier {
   /// Idle scenes, chosen at random, silent and offline.
   FaceAct _randomSkit() {
     final long = idle.idleFor >= const Duration(minutes: 5);
+    final tired = life.energy < 0.35;
     final pool = [
       FaceAct.eat,
       FaceAct.drink,
       FaceAct.sparkle,
       FaceAct.suspicious,
-      FaceAct.dance,
-      if (long) FaceAct.yawn,
+      if (!tired) FaceAct.dance,
+      if (!tired) FaceAct.handsUp,
+      if (long || tired) FaceAct.yawn,
     ];
-    return pool[_r.nextInt(pool.length)];
+    return novelty.pick('skit', pool, (a) => a.name);
   }
+
+  /// An idle moment: usually a skit, sometimes one of the known tricks.
+  void _idleScene() {
+    final known = tricks?.unlocked ?? const <Trick>[];
+    if (known.isNotEmpty && life.energy >= 0.35 && _r.nextDouble() < 0.25) {
+      playTrick(novelty.pick('trick', known, (t) => t.id));
+      return;
+    }
+    play(_randomSkit());
+  }
+
+  /// Hums for Calm mode / nonverbal reactions (wired by the app).
+  void Function(HumKind kind)? onHum;
 
   void makeDizzy(Duration d) {
     dizzy = true;
@@ -298,7 +356,27 @@ class CompanionController extends ChangeNotifier {
 
   void _tick() {
     final isBusy = busy?.call() ?? false;
+    final night = behavior.scheduler.quietNow();
+    life.tick(
+      asleep: idle.asleep,
+      alone: idle.idleFor >= const Duration(minutes: 2),
+      busy: isBusy,
+      night: night,
+    );
+    if (!isBusy && !idle.asleep && !temper.sulking && !dizzy && idle.enabled) {
+      final nap = life.napNow(idleFor: idle.idleFor, night: night);
+      if (nap != null) idle.napFor(nap);
+    }
     final a = idle.tick(busy: isBusy);
+    if (a == IdleAction.wakeUp) {
+      if (idle.napEnded) {
+        // Woke up by itself, rested: a stretch.
+        play(FaceAct.yawn);
+        onHum?.call(HumKind.content);
+      } else {
+        life.wokenUp();
+      }
+    }
     _perform(behavior.tick());
     if (a == IdleAction.fallAsleep) behave(BehaviorEvent.fellAsleep);
     if (a == IdleAction.wakeUp) behave(BehaviorEvent.wokeUp);
@@ -316,7 +394,7 @@ class CompanionController extends ChangeNotifier {
       _resetSkit();
     } else if (a == IdleAction.none && !acting && --_skitIn <= 0) {
       _resetSkit();
-      play(_randomSkit());
+      _idleScene();
     }
     switch (a) {
       case IdleAction.lookAround:
@@ -354,7 +432,9 @@ class CompanionController extends ChangeNotifier {
   /// Touch / voice / chat input. Woken up by a [touch] while asleep, the
   /// robot is grumpy for a moment (orange, then a short angry flash).
   void interact({bool touch = false}) {
+    if (!touch) life.userSpoke();
     final a = idle.interact();
+    if (a == IdleAction.wakeUp) life.wokenUp();
     _resetSkit();
     behave(touch ? BehaviorEvent.touched : BehaviorEvent.userSpoke);
     if (a == IdleAction.wakeUp) behave(BehaviorEvent.wokeUp);
@@ -404,6 +484,7 @@ class CompanionController extends ChangeNotifier {
     _ticker?.cancel();
     _lookTimer?.cancel();
     _dizzyTimer?.cancel();
+    _trickTimer?.cancel();
     super.dispose();
   }
 }

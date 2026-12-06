@@ -57,6 +57,23 @@ class IdleBehavior {
 
   bool get asleep => _asleep;
 
+  DateTime? _napUntil;
+  bool _napPending = false;
+
+  /// The last wake-up ended a nap by itself (not the user).
+  bool napEnded = false;
+
+  /// True while asleep for a nap that ends by itself.
+  bool get napping => _asleep && _napUntil != null;
+
+  /// Tired (life engine): fall asleep at the next tick, wake by itself
+  /// after [d] (or earlier when the user comes).
+  void napFor(Duration d) {
+    if (_asleep) return;
+    _napUntil = _clock().add(d);
+    _napPending = true;
+  }
+
   /// Time since the user last did something.
   Duration get idleFor => _clock().difference(_lastInteraction);
 
@@ -66,6 +83,9 @@ class IdleBehavior {
     _lastLook = _lastInteraction;
     _yawned = false;
     _chatter = 0;
+    _napUntil = null;
+    _napPending = false;
+    napEnded = false;
     if (_asleep) {
       _asleep = false;
       return IdleAction.wakeUp;
@@ -81,13 +101,35 @@ class IdleBehavior {
       _lastLook = now;
       _yawned = false;
       _chatter = 0;
+      _napUntil = null;
+      _napPending = false;
       if (_asleep) {
         _asleep = false;
+        napEnded = false;
         return IdleAction.wakeUp;
       }
       return IdleAction.none;
     }
     if (!enabled) return IdleAction.none;
+    if (_napPending) {
+      _napPending = false;
+      if (!_asleep) {
+        _asleep = true;
+        return IdleAction.fallAsleep;
+      }
+    }
+    final nap = _napUntil;
+    if (_asleep && nap != null && !now.isBefore(nap)) {
+      // Nap over: up again, rested, and the "ignored" clock restarts.
+      _asleep = false;
+      _napUntil = null;
+      napEnded = true;
+      _lastInteraction = now;
+      _lastLook = now;
+      _yawned = false;
+      _chatter = chatterAt.length; // no chatter right after waking
+      return IdleAction.wakeUp;
+    }
     final idle = now.difference(_lastInteraction);
     if (!_asleep && idle >= sleepAfter) {
       _asleep = true;

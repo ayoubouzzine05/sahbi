@@ -26,6 +26,24 @@ describe('proactive turns', () => {
     expect(sent.messages.at(-1)!.content.at(-1)).toMatchObject({ type: 'text', text: PROACTIVE_USER_TURN });
   });
 
+  it('lists the robot\'s recent spontaneous lines so the next one differs (step 3)', async () => {
+    const llm = new ScriptedLlm([replyCall(goodReply)]);
+    const req = ChatRequestSchema.parse({
+      message: '.',
+      mode: 'proactive',
+      client: { recent_remarks: ['نكتة على الحوت', 'واش كتعرف بلي الجمل…'] },
+    });
+    for await (const _ of runChat(req, { llm, search: null, weather: fakeWeather, promptTemplate: PROMPT, tokenBudget: 3000, maxOutputTokens: 500 })) void _;
+    const sys = llm.requests[0]!.system;
+    expect(sys).toContain('do NOT repeat');
+    expect(sys).toContain('- نكتة على الحوت');
+    // A normal chat turn never carries the list.
+    const chat = ChatRequestSchema.parse({ message: 'salam', client: { recent_remarks: ['x'] } });
+    const llm2 = new ScriptedLlm([replyCall(goodReply)]);
+    for await (const _ of runChat(chat, { llm: llm2, search: null, weather: fakeWeather, promptTemplate: PROMPT, tokenBudget: 3000, maxOutputTokens: 500 })) void _;
+    expect(llm2.requests[0]!.system).not.toContain('do NOT repeat');
+  });
+
   it('normal chat keeps search and weather tools and defaults mode to chat', async () => {
     const req = ChatRequestSchema.parse({ message: 'salam' });
     expect(req.mode).toBe('chat');

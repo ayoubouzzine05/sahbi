@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/providers.dart';
 import 'core/theme.dart';
-import 'features/chat/chat_controller.dart';
 import 'features/chat/chat_screen.dart';
 import 'features/debug/debug_screen.dart';
 import 'features/home/home_screen.dart';
@@ -101,8 +100,10 @@ class _SahbiAppState extends ConsumerState<SahbiApp>
     final router = ref.read(routerProvider);
     // Commands like "7el settings" / voice listen requests need navigation
     // and the mic-permission flow, which live in the UI layer.
-    ref.read(chatControllerProvider).hooks = ChatHooks(
-      updateSettings: ref.read(settingsProvider.notifier).update,
+    // copyWith: the provider's hooks (games, eyes, latency tracer, action
+    // log, waking the server) must stay; only the UI ones are added.
+    final chat = ref.read(chatControllerProvider);
+    chat.hooks = chat.hooks.copyWith(
       openSettings: () => router.go('/settings'),
       openMusic: () => router.go('/music'),
       openCamera: () => router.push('/live'),
@@ -124,6 +125,7 @@ class _SahbiAppState extends ConsumerState<SahbiApp>
     ref.read(bodyWiringProvider);
     ref.read(proactiveProvider);
     ref.read(shakeProvider);
+    ref.read(sensePlayProvider);
     // Camera / mic owners and the one place that releases them.
     ref.read(visionProvider);
     ref.read(mimoWakeProvider);

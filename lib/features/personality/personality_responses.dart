@@ -71,7 +71,28 @@ class PersonalityResponses {
   PersonalityResponses({math.Random? random}) : _r = random ?? math.Random();
   final math.Random _r;
 
-  Line pick(List<Line> lines) => lines[_r.nextInt(lines.length)];
+  final Map<int, List<int>> _recent = {};
+
+  /// A random line, avoiding the last half of [lines] used (no repeats).
+  Line pick(List<Line> lines) {
+    if (lines.length < 2) return lines.first;
+    final recent = _recent.putIfAbsent(identityHashCode(lines), () => []);
+    final avoid = recent.length > lines.length ~/ 2
+        ? recent.sublist(recent.length - lines.length ~/ 2)
+        : recent;
+    final fresh = [
+      for (var i = 0; i < lines.length; i++)
+        if (!avoid.contains(i)) i,
+    ];
+    final i = fresh.isEmpty
+        ? _r.nextInt(lines.length)
+        : fresh[_r.nextInt(fresh.length)];
+    recent
+      ..remove(i)
+      ..add(i);
+    if (recent.length > lines.length) recent.removeAt(0);
+    return lines[i];
+  }
 
   // ---- time of day ---------------------------------------------------------
   Line greetingFor(DateTime now) {

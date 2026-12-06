@@ -11,6 +11,8 @@ import 'package:sahbi/core/connectivity.dart';
 import 'package:sahbi/core/error_log.dart';
 import 'package:sahbi/features/chat/chat_controller.dart';
 import 'package:sahbi/features/chat/chat_models.dart';
+import 'package:sahbi/features/behavior/novelty.dart';
+import 'package:sahbi/features/personality/personality_responses.dart';
 import 'package:sahbi/features/memory/memory_store.dart';
 import 'package:sahbi/features/music/music_controller.dart';
 import 'package:sahbi/features/personality/companion_controller.dart';
@@ -210,6 +212,61 @@ void main() {
       expect(chat.timers.timers, isEmpty);
       expect(calls, isEmpty);
     });
+    test(
+      'step 3: "wrini chi 7araka" plays a trick (the new one first)',
+      () async {
+        chat.companion.tricks = WeeklyTricks(
+          installedAt: DateTime.now().subtract(const Duration(days: 8)),
+        );
+        await chat.send('wrini chi 7araka');
+        expect(calls, isEmpty);
+        final newest = WeeklyTricks.all[4];
+        expect(last().text, newest.line.display('darija'));
+        expect(chat.companion.tricks!.announced, newest.id);
+        await chat.send('show me a trick');
+        expect(calls, isEmpty);
+        expect(last().kind, ChatKind.command);
+      },
+    );
+    test('step 3: after MIMO asks to play, "wakha" starts a game, "la" '
+        'declines, anything else goes on normally', () async {
+      String? started;
+      chat.hooks = ChatHooks(
+        updateSettings: (u) => settings = u(settings),
+        startGame: (t) {
+          started = t;
+          return const Line(
+            darijaAr: 'حاجيتك',
+            darijaLatin: '7ajitek',
+            msa: '',
+            fr: '',
+            en: '',
+          );
+        },
+      );
+      chat.offerPlay();
+      await chat.send('wakha');
+      expect(started, isNotNull);
+      expect(last().text, 'حاجيتك');
+      chat.offerPlay();
+      await chat.send('la');
+      expect(last().text, PlayLines.declined.display('darija'));
+      chat.offerPlay();
+      await chat.send('kifach dayr?');
+      expect(calls.length, 1, reason: 'not an answer to the offer: AI');
+      expect(calls, isNotEmpty);
+    });
+    test(
+      'step 3: proactive requests carry recent remarks and the mood',
+      () async {
+        chat.companion.novelty.use('remark', 'نكتة على الحوت');
+        await chat.proactive();
+        final client = lastBody()['client'] as Map;
+        expect(client['recent_remarks'], ['نكتة على الحوت']);
+        expect('${client['app_state']}', contains('feels'));
+        expect(chat.companion.novelty.last('remark').last, 'Salam a sahbi!');
+      },
+    );
     test('commands never reach the AI even when it is available', () async {
       await chat.send('7bes lmusic');
       expect(calls, isEmpty);

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'behavior_models.dart';
 import 'initiative_scheduler.dart';
+import 'life_engine.dart';
 
 /// MIMO's autonomous state machine. Pure Dart (clock and random injected),
 /// no phone UI: it receives [BehaviorEvent]s and a 1 s [tick], and returns
@@ -55,6 +56,10 @@ class MimoBehaviorEngine {
   /// Extra veto from the app (music, live screen, background…).
   bool Function() canAct = _yes;
   static bool _yes() => true;
+
+  /// Needs (energy, fun, social, affection): scale how often MIMO starts
+  /// something and make it ask to play when bored. Null = fixed rates.
+  LifeEngine? life;
 
   MimoState _state = MimoState.idle;
   late DateTime _since;
@@ -186,7 +191,17 @@ class MimoBehaviorEngine {
     }
     if (quiet < firstInitiativeAfter) return const [];
     if (!scheduler.canSpeak() || !canAct()) return const [];
-    if (_r.nextDouble() >= initiativeChance) return const [];
+    final l = life;
+    final chance = initiativeChance * (l?.chattiness ?? 1);
+    if (_r.nextDouble() >= chance) return const [];
+    if (l != null && l.wantsToPlay && scheduler.canPlay()) {
+      l.askedToPlay();
+      scheduler.record();
+      return [
+        ..._go(MimoState.playful),
+        const TakeInitiative(InitiativeKind.askPlay),
+      ];
+    }
     final game = scheduler.canPlay() && _r.nextDouble() < 0.45;
     final InitiativeKind kind;
     if (game) {

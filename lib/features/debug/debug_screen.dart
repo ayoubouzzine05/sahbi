@@ -18,6 +18,7 @@ import '../face/robot_face.dart';
 import '../personality/emotion.dart';
 import '../personality/emotion_animation_mapper.dart';
 import '../personality/emotion_detector.dart';
+import '../behavior/novelty.dart';
 import '../voice/cloud_tts.dart';
 import '../voice/live_voice_tts.dart';
 import '../voice/voice_controller.dart';
@@ -156,6 +157,7 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
                 'lastError=${net.lastError?.name}\n'
                 'stt=${voice.activeStt} tts=${voice.activeTts}\n'
                 '${_voiceLine(voice)}\n'
+                '${_lifeLine()}\n'
                 'voiceState=${voice.state.name} lastVoiceError=${voice.lastError}',
                 style: _mono,
               ),
@@ -407,6 +409,22 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
     return b.toString();
   }
 
+  /// Life engine needs, nap, tricks, mute (roadmap step 3).
+  String _lifeLine() {
+    final c = ref.read(companionProvider);
+    final l = c.life;
+    String p(double v) => (v * 100).round().toString().padLeft(3);
+    final t = c.tricks;
+    final nap = l.napUntil;
+    return 'life ${l.mood}: energy${p(l.energy)} fun${p(l.fun)} '
+        'social${p(l.social)} love${p(l.affection)}'
+        '${nap == null ? '' : ' nap→${_hms(nap)}'}'
+        '${l.wantsToPlay ? ' wants-play' : ''}\n'
+        '  tricks ${t?.unlocked.length ?? 0}/${WeeklyTricks.all.length} '
+        '(week ${t?.week ?? 0})'
+        '${ref.read(sensePlayProvider).muted ? '  MUTED (face down)' : ''}';
+  }
+
   static String _short(String s) =>
       s.length > 80 ? '${s.substring(0, 80)}…' : s;
 
@@ -491,6 +509,7 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
       },
       'face_fps': FaceStats.fps.value.round(),
       'voice': _voiceLine(ref.read(voiceControllerProvider)),
+      'life': _lifeLine(),
       'bodies': [
         for (final b in hub.bodies)
           {

@@ -50,6 +50,39 @@ Offset? motionGaze(
   );
 }
 
+/// A hand over the camera: almost black right after a lit picture.
+/// Uncovered = light again. A dark room never counts (no lit picture
+/// before).
+class CoverDetector {
+  bool covered = false;
+  double? _lastBright;
+
+  /// true = just covered, false = just uncovered, null = no change.
+  bool? add(SceneSignature sig) {
+    if (sig.isEmpty) return null;
+    var sum = 0;
+    for (final v in sig) {
+      sum += v;
+    }
+    final mean = sum / sig.length;
+    if (!covered) {
+      final before = _lastBright;
+      if (mean < 16 && before != null && before > 45) {
+        covered = true;
+        return true;
+      }
+      if (mean >= 16) _lastBright = mean;
+      return null;
+    }
+    if (mean > 35) {
+      covered = false;
+      _lastBright = mean;
+      return false;
+    }
+    return null;
+  }
+}
+
 /// Face skit for a reaction from `/v1/vision/react` (null = just the
 /// emotion and the line).
 FaceAct? reactionAct(Object? reaction) => switch (reaction) {
@@ -164,6 +197,18 @@ class RobotEyes extends ChangeNotifier {
 
   /// Every picture the eyes take (the phone body publishes it as a sense).
   void Function(Uint8List jpeg, CameraLens lens)? onJpeg;
+
+  /// The camera was covered (true: a hand over the eyes) or uncovered
+  /// (false): MIMO plays peekaboo.
+  void Function(bool covered)? onCovered;
+  final CoverDetector _cover = CoverDetector();
+
+  @visibleForTesting
+  void checkCover(SceneSignature sig) {
+    final c = _cover.add(sig);
+    if (c != null) onCovered?.call(c);
+  }
+
   final SceneWatcher watcher;
   final Duration interval;
 
@@ -358,6 +403,7 @@ class RobotEyes extends ChangeNotifier {
       onJpeg?.call(jpeg, CameraLens.front);
       final sig = await sceneSignature(jpeg);
       if (sig == null) return;
+      checkCover(sig);
       final prev = _prev;
       final isBusy = busy();
       if (prev != null) {

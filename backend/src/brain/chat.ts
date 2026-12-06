@@ -79,12 +79,20 @@ export const PROACTIVE_INSTRUCTION = [
   'One or two short sentences, warm and funny, never pushy. Never mention that the user is quiet, silent or absent (no "sakt", "ساكت", "fin nta", "wach nta hna", "are you there?") and do not say you are bored or alone: just start the joke, fact, riddle or question directly. No actions except image.show when a photo makes a fun fact better, or one face.play (e.g. dance, sparkle, suspicious) when it fits the line.',
 ].join('\n');
 
+/** Lists MIMO's last proactive lines so the new one is about something else. */
+export function recentRemarks(req: ChatRequest): string {
+  const r = (req.client.recent_remarks ?? []).map((x) => x.trim()).filter(Boolean);
+  if (r.length === 0) return '';
+  return `\nYour last spontaneous lines (do NOT repeat, paraphrase or reuse their topic, joke or riddle):\n${r.map((x) => `- ${x}`).join('\n')}`;
+}
+
 /** Stand-in user turn for a proactive request (the app sends no user words). */
 export const PROACTIVE_USER_TURN = '(silence — the user has been quiet for a while; start something fun)';
 
 export async function* runChat(req: ChatRequest, deps: BrainDeps): AsyncGenerator<ChatEvent> {
   const proactive = req.mode === 'proactive';
-  const system = fillPrompt(deps.promptTemplate, req) + (proactive ? `\n\n${PROACTIVE_INSTRUCTION}` : '');
+  const system =
+    fillPrompt(deps.promptTemplate, req) + (proactive ? `\n\n${PROACTIVE_INSTRUCTION}${recentRemarks(req)}` : '');
   const history = trimHistory(req.history, deps.tokenBudget);
   const messages: LlmMessage[] = history.map((t) => ({ role: t.role, content: [{ type: 'text', text: t.text }] }));
   // Anthropic requires alternating roles: merge consecutive same-role turns.

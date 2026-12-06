@@ -140,6 +140,9 @@ enum InitiativeKind {
 
   /// Tap-when-the-eyes-turn-green game.
   reaction,
+
+  /// Bored and lonely (life engine): MIMO asks the user to play.
+  askPlay,
 }
 
 /// Output of the engine, for any body (phone face, robot over BLE/Wi-Fi).

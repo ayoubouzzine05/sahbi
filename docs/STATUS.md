@@ -374,3 +374,19 @@ The free Render plan sleeps after 15 min. Before this change, the 6 s health che
 | Honest spoken line when the server fails (no internet / timeout / too many / server) | DONE (chat test) |
 | Debug: latency p50/p95 per stage (step 1) + which voice spoke (live / server / phone), why the live voice failed, phone-voice cooldown, server-TTS cache stats | DONE |
 | Real token streaming from the backend | NOT DONE: the backend still sends the finished reply in fake chunks; the smart model's 3–5 s is the main wait |
+
+## v3 step 3: MIMO alive (NOT VERIFIED on a phone)
+
+| Item | State |
+|---|---|
+| Bug fix: the UI layer replaced the chat hooks and dropped games-by-voice, the eyes ("chno hada?"), waking the server, the latency tracer and the action log. Now `ChatHooks.copyWith` keeps them | DONE |
+| Life engine: energy / fun / social / affection, drift with time, change with talk, strokes, pokes, shakes, insults, games, music; saved on the phone | DONE (`step3_alive_test`) |
+| Naps 12–25 min when tired and alone (wakes by itself with a stretch, or when called) | DONE |
+| Asks to play when bored ("ملّيت شوية… نلعبو شي حاجيتك؟"); "wakha" starts a game, "la" declines | DONE (chat test) |
+| "I missed you" when greeted after hours while lonely | DONE |
+| Anti-repetition: skits, tricks, offline lines and sensor lines avoid the last half of their pool; the AI gets MIMO's last 8 spontaneous lines (`client.recent_remarks`) | DONE (app + backend test) |
+| Weekly tricks: 4 at install, one new every 7 days (12 in total), shown off once, "wrini chi 7araka" | DONE |
+| Sensor play: picked up, tilted (eyes slide to the low side), camera covered → peekaboo | DONE (detector tests); real sensor values NOT VERIFIED |
+| Mute gesture: phone face down = no talking, no listening, no hums until face up; palm (3 fingers) on the face = "shh" | DONE (tests) |
+| Hum mode: Calm mode / night / busy → hums made on the phone (7 kinds) instead of words; a purr when stroked | DONE (WAV test); sound NOT VERIFIED |
+| Debug: life needs, nap, tricks, MUTED | DONE |

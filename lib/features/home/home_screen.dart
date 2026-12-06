@@ -15,6 +15,7 @@ import '../chat/chat_models.dart';
 import '../face/face_act.dart';
 import '../face/robot_face.dart';
 import '../vision/robot_eyes.dart';
+import '../personality/hum_kind.dart';
 import '../personality/personality_responses.dart';
 import '../personality/temper.dart';
 import '../personality/temper_lines.dart';
@@ -306,10 +307,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  /// Says a short temper line right away (offline).
-  void _react(Line line) {
+  /// Says a short temper line right away (offline), or hums it in Calm
+  /// mode / at night.
+  void _react(Line line, HumKind hum) {
     final voice = ref.read(voiceControllerProvider);
     final chat = ref.read(chatControllerProvider);
+    final sense = ref.read(sensePlayProvider);
+    final settings = ref.read(settingsProvider);
+    final quiet = ref.read(companionProvider).behavior.scheduler.quietNow();
+    if (sense.muted) return;
+    if (settings.calmMode || quiet) {
+      unawaited(voice.interrupt());
+      sense.hmm(hum);
+      return;
+    }
     unawaited(() async {
       await voice.interrupt();
       await chat.sayLocal(line, robotInitiated: true, showEmotion: false);
@@ -368,14 +379,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       wordPulse: voice.wordPulse,
       semanticLabel: '$name — ${companion.emotion.name}',
+      onPalm: () => ref.read(sensePlayProvider).onPalm(),
       onPet: () {
         _poke();
         ref.read(phoneBodyProvider).emitTouch(TouchKind.stroke);
         switch (companion.pet()) {
           case 'madeUp':
-            _react(TemperLines.pick(TemperLines.madeUp));
+            _react(TemperLines.pick(TemperLines.madeUp), HumKind.happy);
           case 'stillSulking':
-            _react(TemperLines.pick(TemperLines.stillSulking));
+            _react(TemperLines.pick(TemperLines.stillSulking), HumKind.sad);
+          default:
+            // Stroked while happy: a little purr-like hum.
+            ref.read(sensePlayProvider).hmm(HumKind.happy);
         }
       },
       onTap: () {
@@ -395,9 +410,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // too much and he sulks (turns away).
           switch (companion.poke()) {
             case PokeReaction.annoyed:
-              _react(TemperLines.pick(TemperLines.annoyed));
+              _react(TemperLines.pick(TemperLines.annoyed), HumKind.grumble);
             case PokeReaction.sulk:
-              _react(TemperLines.pick(TemperLines.sulkStart));
+              _react(TemperLines.pick(TemperLines.sulkStart), HumKind.grumble);
             case PokeReaction.squish:
             case PokeReaction.ignore:
               break;
