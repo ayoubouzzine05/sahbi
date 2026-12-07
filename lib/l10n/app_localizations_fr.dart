@@ -1079,4 +1079,40 @@ class L10nFr extends L10n {
   @override
   String get fastBrainSubtitle =>
       'Réponses plus rapides, mais darija moins naturelle. Désactivé = cerveau intelligent (meilleure darija, quelques secondes de plus).';
+
+  @override
+  String get secMorocco => 'Maroc';
+
+  @override
+  String get prayerCity => 'Ville (horaires de prière)';
+
+  @override
+  String get prayerRemindersTitle => 'Rappels de prière';
+
+  @override
+  String get prayerRemindersSubtitle =>
+      'MIMO annonce l\'heure de chaque prière.';
+
+  @override
+  String get ramadanModeTitle => 'Mode Ramadan';
+
+  @override
+  String get ramadanModeSubtitle =>
+      'Pendant le Ramadan : « 10 minutes avant le ftour », « sa77a ftourkoum » et les vœux.';
+
+  @override
+  String get dailyMoroccoTitle => 'Proverbe et mot du jour';
+
+  @override
+  String get dailyMoroccoSubtitle =>
+      'Une fois par jour, MIMO partage un vieux mot darija, un proverbe, et vous souhaite les fêtes.';
+
+  @override
+  String get hijriOffsetLabel => 'Correction de la date hégirienne (jours)';
+
+  @override
+  String get favoriteTeam => 'Équipe préférée';
+
+  @override
+  String get teamNone => 'Aucune';
 }

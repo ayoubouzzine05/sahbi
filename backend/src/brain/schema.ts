@@ -114,7 +114,7 @@ export const ChatRequestSchema = z.object({
   client: z
     .object({
       local_time: z.string().max(60).optional(),
-      app_state: z.string().max(300).optional(),
+      app_state: z.string().max(600).optional(),
       /** MIMO's own recent proactive lines (so a new one is different). */
       recent_remarks: z.array(z.string().max(200)).max(12).optional(),
     })

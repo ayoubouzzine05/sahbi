@@ -333,5 +333,16 @@
   "motionTitle": "Mouvements du robot",
   "motionSubtitle": "Autorise un robot connecté avec moteurs à bouger. Les sécurités sont dans le robot.",
   "fastBrainTitle": "Cerveau rapide",
-  "fastBrainSubtitle": "Réponses plus rapides, mais darija moins naturelle. Désactivé = cerveau intelligent (meilleure darija, quelques secondes de plus)."
+  "fastBrainSubtitle": "Réponses plus rapides, mais darija moins naturelle. Désactivé = cerveau intelligent (meilleure darija, quelques secondes de plus).",
+  "secMorocco": "Maroc",
+  "prayerCity": "Ville (horaires de prière)",
+  "prayerRemindersTitle": "Rappels de prière",
+  "prayerRemindersSubtitle": "MIMO annonce l'heure de chaque prière.",
+  "ramadanModeTitle": "Mode Ramadan",
+  "ramadanModeSubtitle": "Pendant le Ramadan : « 10 minutes avant le ftour », « sa77a ftourkoum » et les vœux.",
+  "dailyMoroccoTitle": "Proverbe et mot du jour",
+  "dailyMoroccoSubtitle": "Une fois par jour, MIMO partage un vieux mot darija, un proverbe, et vous souhaite les fêtes.",
+  "hijriOffsetLabel": "Correction de la date hégirienne (jours)",
+  "favoriteTeam": "Équipe préférée",
+  "teamNone": "Aucune"
 }

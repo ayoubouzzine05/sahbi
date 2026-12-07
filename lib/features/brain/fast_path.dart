@@ -1,3 +1,4 @@
+import '../morocco/prayer_times.dart';
 import '../personality/emotion.dart';
 import '../personality/personality_responses.dart';
 
@@ -27,6 +28,43 @@ class CancelTimer extends FastIntent {
 
 class TimerLeft extends FastIntent {
   const TimerLeft();
+}
+
+/// Moroccan pack (step 4): prayer times, Ramadan, Hijri date, proverb, old
+/// word of the day — answered on the phone.
+class AskPrayer extends FastIntent {
+  const AskPrayer(this.prayer);
+
+  /// Null = the next prayer.
+  final Prayer? prayer;
+}
+
+class AskAllPrayers extends FastIntent {
+  const AskAllPrayers();
+}
+
+class AskFtour extends FastIntent {
+  const AskFtour();
+}
+
+class AskS7our extends FastIntent {
+  const AskS7our();
+}
+
+class AskRamadan extends FastIntent {
+  const AskRamadan();
+}
+
+class AskHijri extends FastIntent {
+  const AskHijri();
+}
+
+class AskProverb extends FastIntent {
+  const AskProverb();
+}
+
+class AskWord extends FastIntent {
+  const AskWord();
 }
 
 /// Light normalisation for this parser only: unlike [normalizeText] it keeps
@@ -172,6 +210,68 @@ class FastPath {
     return null;
   }
 
+  static const _pre = r'(?:^|\s)(?:l|f|fl|ل|لل|ف|فال|فل|ب|بال)?';
+  static const _post = r'(?=\s|$)';
+  static final _askWhen = RegExp(
+    r'(?:fo9ach|fu9ach|foqach|f9ach|w9tach|wqtach|we9tach|wa9tach|imta|imata|emta|mta|ch7al|chhal|sh7al|ba9i|فوقاش|وقتاش|امتى|امتا|ايمتى|شحال|قداش|باقي|quelle heure|a quelle heure|quand|when|what time)',
+  );
+  static final _adhan = RegExp(
+    '$_pre(?:s|ss)?(?:wdan|wden|adan|adhan|wdden|adden|wdden|sla|salat|sala|slat|الاذان|اذان|الوذان|وذان|ذان|وذن|اذن|صلاه|الصلاه|priere|prayer)$_post',
+  );
+  static final _prayerNames = <Prayer, RegExp>{
+    Prayer.fajr: RegExp('$_pre(?:fjer|fajr|fejr|sob7|الفجر|فجر|الصبح)$_post'),
+    Prayer.dhuhr: RegExp(
+      '$_pre(?:dhor|dohr|duhr|dhuhr|ddhor|ddohr|tohr|الظهر|الضهر|ظهر|ضهر)$_post',
+    ),
+    Prayer.asr: RegExp('$_pre(?:3asr|3sr|asr|العصر|عصر)$_post'),
+    Prayer.maghrib: RegExp('$_pre(?:maghrib|maghreb|mghrib|المغرب|مغرب)$_post'),
+    Prayer.isha: RegExp('$_pre(?:3cha|3icha|isha|العشا|عشا|العشاء|عشاء)$_post'),
+  };
+  static final _allPrayers = RegExp(
+    r'(?:(?:mwa9it|mawa9it|mwaqit|awqat|aw9at|lw9at|مواقيت|اوقات|المواقيت|الاوقات)\s*(?:d|dyal|ديال)?\s*(?:s?salat|sla|الصلاه|صلاه|الصلوات))|horaires? (?:de |des )?prieres?|prayer times',
+  );
+  static final _nextPrayer = RegExp(
+    r'(?:(?:salat|sla|الصلاه|صلاه|wdan|adan|الاذان|lwdan|الوذان)\s*(?:l|ال)?\s*(?:jaya|ljaya|الجايه|جايه|jayia))|prochaine priere|next prayer|(?:(?:ch7al|chhal|شحال|قداش)\s*(?:ba9i|باقي)\s*(?:l|ل|لل)?\s*(?:salat|sla|الصلاه|صلاه|wdan|adan|الاذان|lwdan|الوذان|لوذان|ladan))',
+  );
+  static final _ftour = RegExp(
+    '$_pre(?:ftour|ftor|iftar|الفطور|فطور|الافطار|افطار)$_post',
+  );
+  static final _s7our = RegExp(
+    '$_pre(?:s7our|s7or|sahour|suhoor|imsak|السحور|سحور|الامساك|امساك)$_post',
+  );
+  static final _ramadan = RegExp(r'(?:ramadan|ramdan|رمضان)');
+  static final _hijri = RegExp(
+    r'(?:hijri|lhijri|الهجري|هجري|hegire|islamic date)|(?:(?:chhar|chher|شهر|الشهر)\s*(?:l3arbi|3arbi|العربي|عربي))',
+  );
+  static final _proverb = RegExp(
+    '$_pre(?:mtel|mthel|mtal|amthal|متل|مثل|المثل|المتل|امثال|الامثال|proverbe|proverb|dicton)$_post',
+  );
+  static final _word = RegExp(
+    r'(?:(?:kelma|kelmat|الكلمه|كلمه)\s*(?:d|dyal|ديال|د)?\s*(?:lyoum|lyom|l?youm|اليوم|ليوم))|mot du jour|word of the day',
+  );
+
+  /// Moroccan pack questions (null = none).
+  FastIntent? _morocco(String t) {
+    if (_word.hasMatch(t)) return const AskWord();
+    if (_proverb.hasMatch(t)) return const AskProverb();
+    if (_hijri.hasMatch(t)) return const AskHijri();
+    if (_allPrayers.hasMatch(t)) return const AskAllPrayers();
+    if (_nextPrayer.hasMatch(t)) return const AskPrayer(null);
+    final when = _askWhen.hasMatch(t);
+    if (when && _s7our.hasMatch(t)) return const AskS7our();
+    if (when && _ftour.hasMatch(t)) return const AskFtour();
+    if (when && _ramadan.hasMatch(t)) return const AskRamadan();
+    final adhan = _adhan.hasMatch(t);
+    for (final e in _prayerNames.entries) {
+      if (!e.value.hasMatch(t)) continue;
+      // "l3cha" is also dinner: Isha only with a prayer word.
+      if (e.key == Prayer.isha ? adhan : (adhan || when)) {
+        return AskPrayer(e.key);
+      }
+    }
+    return null;
+  }
+
   FastIntent? parse(String raw) {
     final t = _light(raw);
     if (t.isEmpty) return null;
@@ -189,6 +289,11 @@ class FastPath {
           return SetTimer(d);
         }
       }
+    }
+    // Moroccan pack (before "ch7al ba9i…": "ch7al ba9i l lmaghrib").
+    if (!timerWord && !_time.hasMatch(t)) {
+      final m = _morocco(t);
+      if (m != null) return m;
     }
     if (!timerWord && _left.hasMatch(t) && t.split(' ').length <= 4) {
       return const TimerLeft();
@@ -302,6 +407,15 @@ const _monthsEn = [
 ];
 
 String _two(int n) => n.toString().padLeft(2, '0');
+
+/// Darija number words 1..31 (digits beyond).
+({String ar, String latin}) darijaNumber(int n) => n >= 1 && n < 32
+    ? (ar: _numAr[n], latin: _numLatin[n])
+    : (ar: '$n', latin: '$n');
+
+/// Darija day names, Monday = 1.
+({String ar, String latin}) darijaWeekday(int weekday) =>
+    (ar: _daysAr[weekday], latin: _daysLatin[weekday]);
 
 /// "تلاتة ونص وقسم د العشية" — the Moroccan way (5-minute "qsam" steps).
 ({String ar, String latin, bool approx}) darijaClock(DateTime t) {

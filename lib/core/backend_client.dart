@@ -383,6 +383,17 @@ class BackendClient {
     return res.bodyBytes;
   }
 
+  /// GET /v1/football: last results / next matches of a Moroccan team
+  /// (roadmap step 4), raw JSON.
+  Future<Map<String, dynamic>> football(String team) async {
+    final res = await _authed(
+      (h) => _http
+          .get(_uri('/v1/football', {'team': team}), headers: h)
+          .timeout(const Duration(seconds: 20)),
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
   /// GET /v1/music/youtube: embeddable YouTube videos for a song/artist.
   Future<List<YoutubeVideo>> youtubeSearch(String query) async {
     final res = await _authed(

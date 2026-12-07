@@ -20,6 +20,7 @@ import { AzureTtsProvider } from './providers/tts/azure.js';
 import { PROMPT_TEMPLATE } from './prompt.generated.js';
 import { buildServer } from './build-server.js';
 import { getWeather } from './tools/weather.js';
+import { getFootball } from './tools/football.js';
 
 const config = loadConfig();
 const promptTemplate = PROMPT_TEMPLATE;
@@ -75,6 +76,7 @@ const app: FastifyInstance = buildServer({
     ? (o) => createLiveToken({ apiKey: config.llm.apiKey, baseUrl: config.llm.baseUrl, model: config.live.model, timeoutMs: 15000 }, o)
     : null,
   weather: (city) => getWeather(city),
+  football: (team) => getFootball(team, { key: process.env.SPORTSDB_KEY || '123' }),
   promptTemplate,
 });
 

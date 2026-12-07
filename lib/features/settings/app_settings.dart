@@ -60,6 +60,12 @@ class AppSettings {
     this.calmMode = false,
     this.motionEnabled = false,
     this.fastBrain = false,
+    this.city = 'casablanca',
+    this.prayerReminders = false,
+    this.ramadanMode = true,
+    this.hijriOffset = 0,
+    this.favoriteTeam = 'morocco',
+    this.dailyMorocco = true,
   });
 
   final String uiLocale; // ar | fr | en
@@ -149,6 +155,24 @@ class AppSettings {
   /// also blocks motion.
   final bool motionEnabled;
 
+  /// Moroccan pack (step 4): city for prayer times (see moroccoCities).
+  final String city;
+
+  /// MIMO says when it is time to pray (off by default).
+  final bool prayerReminders;
+
+  /// In Ramadan: "10 minutes to ftour", "sa77a ftourkoum", greetings.
+  final bool ramadanMode;
+
+  /// Days added to the computed Moroccan Hijri date (−2…+2).
+  final int hijriOffset;
+
+  /// '' = none; else a key of the backend football teams (morocco, wydad…).
+  final String favoriteTeam;
+
+  /// The proverb / old word of the day and holiday greetings.
+  final bool dailyMorocco;
+
   /// The eyes look around by themselves.
   bool get eyesAutoOn => robotEyes && !calmMode;
 
@@ -215,6 +239,12 @@ class AppSettings {
     bool? calmMode,
     bool? motionEnabled,
     bool? fastBrain,
+    String? city,
+    bool? prayerReminders,
+    bool? ramadanMode,
+    int? hijriOffset,
+    String? favoriteTeam,
+    bool? dailyMorocco,
     bool? cameraRationaleSeen,
     bool? keepScreenOn,
     bool clearDeviceVoice = false,
@@ -265,6 +295,12 @@ class AppSettings {
       calmMode: calmMode ?? this.calmMode,
       motionEnabled: motionEnabled ?? this.motionEnabled,
       fastBrain: fastBrain ?? this.fastBrain,
+      city: city ?? this.city,
+      prayerReminders: prayerReminders ?? this.prayerReminders,
+      ramadanMode: ramadanMode ?? this.ramadanMode,
+      hijriOffset: (hijriOffset ?? this.hijriOffset).clamp(-2, 2),
+      favoriteTeam: favoriteTeam ?? this.favoriteTeam,
+      dailyMorocco: dailyMorocco ?? this.dailyMorocco,
       cameraRationaleSeen: cameraRationaleSeen ?? this.cameraRationaleSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
@@ -312,6 +348,12 @@ class AppSettings {
     'calmMode': calmMode,
     'motionEnabled': motionEnabled,
     'fastBrain': fastBrain,
+    'city': city,
+    'prayerReminders': prayerReminders,
+    'ramadanMode': ramadanMode,
+    'hijriOffset': hijriOffset,
+    'favoriteTeam': favoriteTeam,
+    'dailyMorocco': dailyMorocco,
   };
 
   /// Trims, collapses whitespace, drops control/markup characters, caps length.
@@ -387,6 +429,12 @@ class AppSettings {
       calmMode: pick('calmMode', d.calmMode),
       motionEnabled: pick('motionEnabled', d.motionEnabled),
       fastBrain: pick('fastBrain', d.fastBrain),
+      city: pick('city', d.city),
+      prayerReminders: pick('prayerReminders', d.prayerReminders),
+      ramadanMode: pick('ramadanMode', d.ramadanMode),
+      hijriOffset: pick('hijriOffset', d.hijriOffset).clamp(-2, 2),
+      favoriteTeam: pick('favoriteTeam', d.favoriteTeam),
+      dailyMorocco: pick('dailyMorocco', d.dailyMorocco),
     );
   }
 

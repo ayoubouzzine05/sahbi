@@ -422,7 +422,27 @@ class _DebugScreenState extends ConsumerState<DebugScreen> {
         '${l.wantsToPlay ? ' wants-play' : ''}\n'
         '  tricks ${t?.unlocked.length ?? 0}/${WeeklyTricks.all.length} '
         '(week ${t?.week ?? 0})'
-        '${ref.read(sensePlayProvider).muted ? '  MUTED (face down)' : ''}';
+        '${ref.read(sensePlayProvider).muted ? '  MUTED (face down)' : ''}\n'
+        '${_moroccoLine()}';
+  }
+
+  String _moroccoLine() {
+    try {
+      final m = ref.read(moroccoDayProvider);
+      final now = DateTime.now();
+      final h = m.hijri(now);
+      final n = m.nextPrayer(now);
+      final f = ref.read(footballWatchProvider);
+      return 'morocco ${m.city.id}: hijri ${h.day}/${h.month}/${h.year} '
+          'next ${n.$1.name} ${_hms(n.$2)}\n'
+          '  ${m.appState(now)}\n'
+          '  football ${ref.read(settingsProvider).favoriteTeam}: '
+          'last ${f.lastResult?.home ?? '-'} ${f.lastResult?.homeScore ?? ''}'
+          '-${f.lastResult?.awayScore ?? ''} ${f.lastResult?.away ?? ''} '
+          'next ${f.nextMatch?.date ?? '-'}${f.lastError == null ? '' : ' err'}';
+    } catch (e) {
+      return 'morocco: $e';
+    }
   }
 
   static String _short(String s) =>

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -10,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/chat/chat_controller.dart';
 import '../features/memory/memory_store.dart';
+import '../features/morocco/football_watch.dart';
+import '../features/morocco/morocco_day.dart';
+import '../features/morocco/morocco_watch.dart';
 import '../features/music/music_controller.dart';
 import '../features/music/youtube_controller.dart';
 import '../features/music/music_models.dart';
@@ -27,6 +31,7 @@ import '../features/personality/companion_lines.dart';
 import '../features/personality/idle_behavior.dart';
 import '../features/personality/shake.dart';
 import '../features/personality/pose.dart';
+import '../features/personality/personality_responses.dart';
 import '../features/personality/sense_play.dart';
 import '../features/voice/hum.dart';
 import '../features/personality/voice_state.dart';
@@ -383,8 +388,21 @@ final ChangeNotifierProvider<CompanionController> companionProvider =
 final humProvider = Provider<HumPlayer>((ref) {
   final h = HumPlayer(
     enabled: () => ref.read(settingsProvider).ttsMode != TtsMode.off,
+    // MIMO's own voice (the same voice as speech), not synth beeps.
+    speak: (text) async {
+      final v = ref.read(voiceControllerProvider);
+      if (v.state != VoiceState.idle) return false;
+      return v.speak(text, language: 'darija');
+    },
+    busy: () {
+      final v = ref.read(voiceControllerProvider).state;
+      return v == VoiceState.listening || v == VoiceState.speaking;
+    },
+    volume: () => ref.read(settingsProvider).calmMode ? 0.6 : 1.0,
   );
-  ref.onDispose(() => unawaited(h.dispose()));
+  ref.onDispose(() {
+    unawaited(h.dispose());
+  });
   return h;
 });
 
@@ -411,6 +429,10 @@ final ChangeNotifierProvider<SensePlay> sensePlayProvider =
             !wake.externallyBlocked &&
             voice.state == VoiceState.idle &&
             !chat.busy &&
+            !ref.read(musicControllerProvider).playing,
+        canTalkDirect: () =>
+            wake.foreground &&
+            !wake.suspendedByScreen &&
             !ref.read(musicControllerProvider).playing,
         applyMute: (on) {
           if (on) {
@@ -489,6 +511,11 @@ final ChangeNotifierProvider<ChatController> chatControllerProvider =
           tracer: ref.read(latencyTracerProvider),
           actions: ref.read(actionLogProvider),
         ),
+        morocco: ref.read(moroccoDayProvider),
+        moroccoExtra: () {
+          final t = ref.read(settingsProvider).favoriteTeam;
+          return t.isEmpty ? null : 'favourite team $t';
+        },
       );
       ref.read(voiceControllerProvider).onFinalText = chat.send;
       return chat;
@@ -888,6 +915,136 @@ final proactiveProvider = Provider<void>((ref) {
     }
   };
   ref.onDispose(() => companion.onIdleAction = null);
+});
+
+/// Moroccan day (roadmap step 4): prayer times for the chosen city, the
+/// Moroccan Hijri date, Ramadan, holidays, proverb / word of the day.
+final moroccoDayProvider = Provider<MoroccoDay>(
+  (ref) => MoroccoDay(
+    cityId: () => ref.read(settingsProvider).city,
+    hijriOffset: () => ref.read(settingsProvider).hijriOffset,
+  ),
+);
+
+SharedPreferences? _prefsOrNull(Ref ref) {
+  try {
+    return ref.read(sharedPrefsProvider);
+  } catch (_) {
+    return null; // tests without storage
+  }
+}
+
+Map<String, dynamic>? _savedJson(SharedPreferences? p, String key) {
+  try {
+    final raw = p?.getString(key);
+    return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+  } catch (_) {
+    return null;
+  }
+}
+
+final moroccoWatchProvider = Provider<MoroccoWatch>(
+  (ref) => MoroccoWatch(
+    day: ref.read(moroccoDayProvider),
+    settings: () => ref.read(settingsProvider),
+    saved: _savedJson(_prefsOrNull(ref), 'mimo_morocco_watch'),
+  ),
+);
+
+final footballWatchProvider = Provider<FootballWatch>(
+  (ref) => FootballWatch(
+    fetch: (t) => ref.read(backendClientProvider).football(t),
+    team: () => ref.read(settingsProvider).favoriteTeam,
+    saved: _savedJson(_prefsOrNull(ref), 'mimo_football_watch'),
+  ),
+);
+
+/// MIMO speaks up about Moroccan life: prayer call / ftour on time, the
+/// holiday, word and proverb of the day in a free moment, and the favourite
+/// team's results. Checked every 30 s while the app is open; never while
+/// MIMO is busy, muted, in Calm mode (except prayer/ftour, said softly by
+/// voice anyway) or during quiet hours (daily lines).
+final moroccoAlarmsProvider = Provider<void>((ref) {
+  final companion = ref.read(companionProvider);
+  final chat = ref.read(chatControllerProvider);
+  final voice = ref.read(voiceControllerProvider);
+  final music = ref.read(musicControllerProvider);
+  final convo = ref.read(conversationProvider);
+  final wake = ref.read(wakeNameProvider);
+  final watch = ref.read(moroccoWatchProvider);
+  final football = ref.read(footballWatchProvider);
+  final prefs = _prefsOrNull(ref);
+  bool calm() =>
+      wake.foreground &&
+      !wake.externallyBlocked &&
+      voice.state == VoiceState.idle &&
+      !chat.busy &&
+      !music.playing &&
+      !convo.active &&
+      !ref.read(gameProvider).active &&
+      !ref.read(sensePlayProvider).muted;
+  var running = false;
+
+  Future<void> say(String key, Line line) async {
+    watch.markDone(key, DateTime.now());
+    unawaited(
+      prefs?.setString('mimo_morocco_watch', jsonEncode(watch.toJson())),
+    );
+    ref.read(actionLogProvider).add('morocco', key);
+    companion.interact();
+    await chat.sayLocal(line, robotInitiated: true);
+  }
+
+  Future<void> tick() async {
+    if (running || !calm()) return;
+    running = true;
+    try {
+      final now = DateTime.now();
+      final s = ref.read(settingsProvider);
+      final t = watch.timed(now);
+      if (t != null) {
+        await say(t.key, t.line);
+        return;
+      }
+      // Free-moment lines: only when MIMO may talk by itself.
+      final free =
+          s.talksOnItsOwn &&
+          !s.calmMode &&
+          !companion.behavior.scheduler.quietNow() &&
+          !companion.idle.asleep;
+      if (!free) return;
+      if (await football.check()) {
+        unawaited(
+          prefs?.setString(
+            'mimo_football_watch',
+            jsonEncode(football.toJson()),
+          ),
+        );
+      }
+      final f = football.takePending();
+      if (f != null && calm()) {
+        ref.read(actionLogProvider).add('morocco', 'football');
+        companion.interact();
+        await chat.sayLocal(f, robotInitiated: true);
+        return;
+      }
+      final d = watch.daily(now);
+      if (d != null && calm() && companion.behavior.scheduler.canSpeak()) {
+        companion.behavior.scheduler.record();
+        await say(d.key, d.line);
+      }
+    } catch (e) {
+      ref.read(errorLogProvider).add('morocco', '$e');
+    } finally {
+      running = false;
+    }
+  }
+
+  final timer = Timer.periodic(
+    const Duration(seconds: 30),
+    (_) => unawaited(tick()),
+  );
+  ref.onDispose(timer.cancel);
 });
 
 /// Shake the phone: the robot gets dizzy, then annoyed (pre-written lines,

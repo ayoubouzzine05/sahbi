@@ -364,6 +364,57 @@ void main() {
       );
       await t.pump(const Duration(seconds: 30)); // face timers end
     });
+
+    testWidgets('peekaboo talks even in Calm mode (no beep)', (t) async {
+      calm = true;
+      sp.onCovered(true);
+      await t.pump(const Duration(seconds: 2));
+      sp.onCovered(false);
+      await t.pump();
+      expect(said, hasLength(1));
+      expect(hums, isEmpty);
+      await t.pump(const Duration(seconds: 30));
+    });
+  });
+
+  group('voiced hums', () {
+    test('MIMO says a short phrase in its voice; phrases alternate', () async {
+      final said = <String>[];
+      final h = HumPlayer(
+        speak: (t) async {
+          said.add(t);
+          return true;
+        },
+      );
+      await h.play(HumKind.happy);
+      await h.play(HumKind.happy);
+      await h.play(HumKind.happy);
+      expect(h.lastWasVoice, isTrue);
+      expect(said, [
+        ...humVoiceLines[HumKind.happy]!,
+        humVoiceLines[HumKind.happy]![0],
+      ]);
+    });
+
+    test('busy (talking / listening): no sound at all', () async {
+      final said = <String>[];
+      final h = HumPlayer(
+        speak: (t) async {
+          said.add(t);
+          return true;
+        },
+        busy: () => true,
+      );
+      await h.play(HumKind.content);
+      expect(said, isEmpty);
+      expect(h.last, isNull);
+    });
+
+    test('every sound has a voiced phrase', () {
+      for (final k in HumKind.values) {
+        expect(humVoiceLines[k], isNotEmpty, reason: k.name);
+      }
+    });
   });
 
   test('eyes: cover = dark right after light; a dark room never counts', () {

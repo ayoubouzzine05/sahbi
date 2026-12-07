@@ -2084,6 +2084,72 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Quicker answers, but the Darija is less natural. Off = smart brain (better Darija, a few seconds slower).'**
   String get fastBrainSubtitle;
+
+  /// No description provided for @secMorocco.
+  ///
+  /// In en, this message translates to:
+  /// **'Morocco'**
+  String get secMorocco;
+
+  /// No description provided for @prayerCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City (prayer times)'**
+  String get prayerCity;
+
+  /// No description provided for @prayerRemindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer reminders'**
+  String get prayerRemindersTitle;
+
+  /// No description provided for @prayerRemindersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MIMO says when it is time for each prayer.'**
+  String get prayerRemindersSubtitle;
+
+  /// No description provided for @ramadanModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan mode'**
+  String get ramadanModeTitle;
+
+  /// No description provided for @ramadanModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In Ramadan: \"10 minutes to ftour\", \"sa77a ftourkoum\" and greetings.'**
+  String get ramadanModeSubtitle;
+
+  /// No description provided for @dailyMoroccoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proverb & word of the day'**
+  String get dailyMoroccoTitle;
+
+  /// No description provided for @dailyMoroccoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day MIMO shares an old Darija word, a proverb, and greets you on holidays.'**
+  String get dailyMoroccoSubtitle;
+
+  /// No description provided for @hijriOffsetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hijri date correction (days)'**
+  String get hijriOffsetLabel;
+
+  /// No description provided for @favoriteTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite team'**
+  String get favoriteTeam;
+
+  /// No description provided for @teamNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get teamNone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

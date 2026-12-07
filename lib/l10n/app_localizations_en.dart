@@ -1073,4 +1073,40 @@ class L10nEn extends L10n {
   @override
   String get fastBrainSubtitle =>
       'Quicker answers, but the Darija is less natural. Off = smart brain (better Darija, a few seconds slower).';
+
+  @override
+  String get secMorocco => 'Morocco';
+
+  @override
+  String get prayerCity => 'City (prayer times)';
+
+  @override
+  String get prayerRemindersTitle => 'Prayer reminders';
+
+  @override
+  String get prayerRemindersSubtitle =>
+      'MIMO says when it is time for each prayer.';
+
+  @override
+  String get ramadanModeTitle => 'Ramadan mode';
+
+  @override
+  String get ramadanModeSubtitle =>
+      'In Ramadan: \"10 minutes to ftour\", \"sa77a ftourkoum\" and greetings.';
+
+  @override
+  String get dailyMoroccoTitle => 'Proverb & word of the day';
+
+  @override
+  String get dailyMoroccoSubtitle =>
+      'Once a day MIMO shares an old Darija word, a proverb, and greets you on holidays.';
+
+  @override
+  String get hijriOffsetLabel => 'Hijri date correction (days)';
+
+  @override
+  String get favoriteTeam => 'Favourite team';
+
+  @override
+  String get teamNone => 'None';
 }

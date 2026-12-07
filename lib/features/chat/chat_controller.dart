@@ -29,6 +29,8 @@ import '../personality/voice_state.dart';
 import '../settings/app_settings.dart';
 import '../voice/voice_controller.dart';
 import '../games/game_session.dart';
+import '../morocco/amthal.dart';
+import '../morocco/morocco_day.dart';
 import 'chat_models.dart';
 import 'result_lines.dart';
 
@@ -134,6 +136,8 @@ class ChatController extends ChangeNotifier {
     TimerService? timers,
     this.fastPath = const FastPath(),
     this.fillerDelay = const Duration(seconds: 3),
+    this.morocco,
+    this.moroccoExtra,
   }) : responses = responses ?? PersonalityResponses(),
        context = context ?? ConversationContext(),
        _clock = clock ?? DateTime.now,
@@ -146,6 +150,12 @@ class ChatController extends ChangeNotifier {
 
   /// Time / date / timer questions answered at once, no AI, no internet.
   final FastPath fastPath;
+
+  /// Prayer times, Hijri date, Ramadan, proverbs (roadmap step 4).
+  final MoroccoDay? morocco;
+
+  /// Extra Moroccan context for the AI (favourite team…).
+  final String? Function()? moroccoExtra;
 
   void _timerRang(MimoTimer t) {
     if (_disposedChat) return;
@@ -530,9 +540,35 @@ class ChatController extends ChangeNotifier {
 
     // (0) Fast path: time, date, timers — instant, offline, no AI.
     final fast = fastPath.parse(text);
-    if (fast != null) {
-      final now = _clock();
+    final m = morocco;
+    final now0 = _clock();
+    // Moroccan answers need the calendar; "fo9ach lftour" outside Ramadan
+    // is probably breakfast: the AI answers that.
+    final skipFast = switch (fast) {
+      AskPrayer() ||
+      AskAllPrayers() ||
+      AskS7our() ||
+      AskRamadan() ||
+      AskHijri() ||
+      AskProverb() ||
+      AskWord() => m == null,
+      AskFtour() => m == null || !m.isRamadan,
+      _ => false,
+    };
+    if (fast != null && !skipFast) {
+      final now = now0;
       final line = switch (fast) {
+        AskPrayer(:final prayer) =>
+          prayer == null ? m!.nextPrayerLine(now) : m!.prayerTime(prayer, now),
+        AskAllPrayers() => m!.allPrayers(now),
+        AskFtour() => m!.ftourLine(now),
+        AskS7our() => m!.s7ourLine(now),
+        AskRamadan() => m!.ramadanLine(now),
+        AskHijri() => m!.hijriLine(now),
+        AskProverb() => m!.mtelLine(
+          m: companion.novelty.pick<Mtel>('mtel', amthal, (x) => x.latin),
+        ),
+        AskWord() => m!.kelmaLine(),
         AskTime() => FastLines.time(now),
         AskDate() => FastLines.date(now),
         SetTimer(:final duration) => () {
@@ -849,10 +885,23 @@ class ChatController extends ChangeNotifier {
               : 'idle',
           ?companion.temper.moodForBrain,
           'feels ${companion.life.mood}',
+          ?_moroccoState(now),
         ].join('; '),
         if (proactive) 'recent_remarks': companion.novelty.last('remark', 8),
       },
     };
+  }
+
+  String? _moroccoState(DateTime now) {
+    final m = morocco;
+    if (m == null) return null;
+    try {
+      final extra = moroccoExtra?.call();
+      final s = [m.appState(now), ?extra].join('; ');
+      return s.length > 380 ? s.substring(0, 380) : s;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> _askBrain(

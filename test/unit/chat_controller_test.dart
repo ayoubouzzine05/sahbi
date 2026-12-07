@@ -14,6 +14,7 @@ import 'package:sahbi/features/chat/chat_models.dart';
 import 'package:sahbi/features/behavior/novelty.dart';
 import 'package:sahbi/features/personality/personality_responses.dart';
 import 'package:sahbi/features/memory/memory_store.dart';
+import 'package:sahbi/features/morocco/morocco_day.dart';
 import 'package:sahbi/features/music/music_controller.dart';
 import 'package:sahbi/features/personality/companion_controller.dart';
 import 'package:sahbi/features/personality/emotion.dart';
@@ -62,6 +63,7 @@ void main() {
   late FakeEngine engine;
   late MemoryStore memory;
   late ChatController chat;
+  late ChatController Function(MoroccoDay day) withMorocco;
   late List<AppSettings> settingUpdates;
   // When set, the mock backend waits on this before answering (simulates a
   // slow/stuck network request).
@@ -105,7 +107,8 @@ void main() {
       log: log,
     );
     engine = FakeEngine();
-    final music = MusicController(
+    final MusicController music;
+    music = MusicController(
       engine: engine,
       bridge: FakeBridge(),
       prefs: await SharedPreferences.getInstance(),
@@ -130,6 +133,19 @@ void main() {
           settingUpdates.add(settings);
         },
       ),
+    );
+    withMorocco = (day) => ChatController(
+      backend: backend,
+      settings: () => settings,
+      net: () => net,
+      voice: voice,
+      music: music,
+      memory: memory,
+      companion: CompanionController(),
+      log: log,
+      hooks: ChatHooks(updateSettings: (u) => settings = u(settings)),
+      morocco: day,
+      moroccoExtra: () => 'favourite team wydad',
     );
   });
 
@@ -211,6 +227,50 @@ void main() {
       await chat.send('7ayed l minuteur');
       expect(chat.timers.timers, isEmpty);
       expect(calls, isEmpty);
+    });
+    test(
+      'step 4: prayer, Hijri, proverb and word answer on the phone',
+      () async {
+        final now = DateTime(2026, 11, 16, 14);
+        final m = withMorocco(
+          MoroccoDay(
+            cityId: () => 'casablanca',
+            hijriOffset: () => 0,
+            clock: () => now,
+          ),
+        );
+        await m.send('fo9ach l3asr?');
+        expect(calls, isEmpty);
+        expect(m.messages.last.kind, ChatKind.command);
+        expect(tts.spoken.last, contains('العصر'));
+        await m.send('ch7al lhijri lyoum');
+        expect(tts.spoken.last, contains('جمادى'));
+        await m.send('3tini chi mtel');
+        await m.send('kelma dyal lyoum');
+        expect(calls, isEmpty);
+        // Outside Ramadan "lftour" is breakfast: the AI answers (with the
+        // Moroccan context in the app state).
+        await m.send('ch7al ba9i l ftour?');
+        expect(calls, isNotEmpty);
+      },
+    );
+    test('step 4: without the Moroccan day the AI answers; the app state '
+        'carries the Moroccan context', () async {
+      await chat.send('fo9ach l3asr?');
+      expect(calls, isNotEmpty);
+      calls.clear();
+      final now = DateTime(2026, 3, 1, 14);
+      final m = withMorocco(
+        MoroccoDay(
+          cityId: () => 'casablanca',
+          hijriOffset: () => 0,
+          clock: () => now,
+        ),
+      );
+      await m.send('kifach nwjjed lftour?');
+      final state = (lastBody()['client'] as Map)['app_state'] as String;
+      expect(state.length, lessThanOrEqualTo(600));
+      expect(state, contains('favourite team wydad'));
     });
     test(
       'step 3: "wrini chi 7araka" plays a trick (the new one first)',

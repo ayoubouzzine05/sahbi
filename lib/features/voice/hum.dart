@@ -107,31 +107,76 @@ class HumSynth {
   }
 }
 
-/// Plays hums (one at a time; a new one replaces the old).
+/// Plays MIMO's little sounds (one at a time).
+///
+/// With [speak] set, each sound is a short phrase said in MIMO's own voice
+/// ([humVoiceLines], through the normal voice chain); the synth chirp is
+/// only the fallback when the voice cannot speak (offline, voice off).
 class HumPlayer {
-  HumPlayer({this.enabled});
+  HumPlayer({this.enabled, this.speak, this.busy, this.volume});
 
   /// Extra check (sound off, muted…). Null = always.
   final bool Function()? enabled;
-  AudioPlayer? _player;
-  final Map<HumKind, String> _files = {};
 
-  /// Last hum played (Debug / tests).
+  /// Says [text] in MIMO's voice; false when it could not.
+  final Future<bool> Function(String text)? speak;
+
+  /// MIMO is already talking / listening: skip the sound.
+  final bool Function()? busy;
+
+  /// Chirp volume 0..1 (quieter in Calm mode). Null = 1.
+  final double Function()? volume;
+  AudioPlayer? _player;
+  final Map<HumKind, String> _synth = {};
+  final Map<HumKind, int> _turn = {};
+
+  /// Last sound (Debug / tests) and whether it was MIMO's voice.
   HumKind? last;
+  bool lastWasVoice = false;
+
+  /// The next phrase for [k] (they alternate).
+  String phrase(HumKind k) {
+    final lines = humVoiceLines[k]!;
+    final i = (_turn[k] ?? 0) % lines.length;
+    _turn[k] = i + 1;
+    return lines[i];
+  }
+
+  Future<String> _synthFile(HumKind k) async {
+    var path = _synth[k];
+    if (path == null || !File(path).existsSync()) {
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/mimo_hum_${k.name}.wav');
+      await f.writeAsBytes(HumSynth.wav(k), flush: true);
+      path = _synth[k] = f.path;
+    }
+    return path;
+  }
 
   Future<void> play(HumKind k) async {
     if (!(enabled?.call() ?? true)) return;
+    if (busy?.call() ?? false) return;
     last = k;
+    final say = speak;
+    if (say != null) {
+      try {
+        if (await say(phrase(k))) {
+          lastWasVoice = true;
+          return;
+        }
+      } catch (_) {}
+    }
+    lastWasVoice = false;
+    await chirp(k);
+  }
+
+  /// The synth chirp only (offline fallback).
+  Future<void> chirp(HumKind k) async {
     try {
-      var path = _files[k];
-      if (path == null || !File(path).existsSync()) {
-        final dir = await getTemporaryDirectory();
-        final f = File('${dir.path}/mimo_hum_${k.name}.wav');
-        await f.writeAsBytes(HumSynth.wav(k), flush: true);
-        path = _files[k] = f.path;
-      }
+      final path = await _synthFile(k);
       final p = _player ??= AudioPlayer();
       await p.stop();
+      await p.setVolume((volume?.call() ?? 1).clamp(0.05, 1.0).toDouble());
       await p.setFilePath(path);
       unawaited(p.play());
     } catch (_) {

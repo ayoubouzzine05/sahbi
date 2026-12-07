@@ -1066,4 +1066,39 @@ class L10nAr extends L10n {
   @override
   String get fastBrainSubtitle =>
       'أجوبة أسرع، ولكن الدارجة كتكون أقل طبيعية. مطفي = العقل الذكي (دارجة حسن، كيتعطل شي ثواني).';
+
+  @override
+  String get secMorocco => 'المغرب';
+
+  @override
+  String get prayerCity => 'المدينة (أوقات الصلاة)';
+
+  @override
+  String get prayerRemindersTitle => 'تذكير بالصلاة';
+
+  @override
+  String get prayerRemindersSubtitle => 'ميمو كيقول ليك فوقاش حان وقت كل صلاة.';
+
+  @override
+  String get ramadanModeTitle => 'وضع رمضان';
+
+  @override
+  String get ramadanModeSubtitle =>
+      'فرمضان: «باقي عشر دقايق على الفطور»، «صحة فطوركم» والتهاني.';
+
+  @override
+  String get dailyMoroccoTitle => 'المثل والكلمة ديال اليوم';
+
+  @override
+  String get dailyMoroccoSubtitle =>
+      'مرة فالنهار ميمو كيقول ليك كلمة دارجة قديمة، مثل، وكيهنيك فالأعياد.';
+
+  @override
+  String get hijriOffsetLabel => 'تصحيح التاريخ الهجري (أيام)';
+
+  @override
+  String get favoriteTeam => 'الفريق المفضل';
+
+  @override
+  String get teamNone => 'حتى واحد';
 }

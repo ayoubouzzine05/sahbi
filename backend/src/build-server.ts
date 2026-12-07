@@ -17,6 +17,7 @@ import type { SttProvider } from './providers/stt/types.js';
 import type { TtsProvider } from './providers/tts/types.js';
 import type { YoutubeVideo } from './providers/music/youtube.js';
 import type { WeatherReport } from './tools/weather.js';
+import type { FootballReport } from './tools/football.js';
 
 export interface Deps {
   config: Config;
@@ -27,6 +28,7 @@ export interface Deps {
   /** Mints a Gemini Live ephemeral token; null when live mode is not configured. */
   live?: ((o: LiveOptions) => Promise<LiveToken>) | null;
   weather: (city: string) => Promise<WeatherReport>;
+  football?: (team: string) => Promise<FootballReport>;
   /** Finds embeddable YouTube videos for in-app playback; null when not configured. */
   youtube?: ((query: string) => Promise<YoutubeVideo[] | { videos: YoutubeVideo[]; suggested?: number; embeddable?: number }>) | null;
   youtubeMode?: string;
@@ -118,6 +120,7 @@ export function buildServer(deps: Deps): FastifyInstance {
         vision: { configured: !!deps.llm && isLlmConfigured(config) },
         youtube: { configured: !!deps.youtube, provider: deps.youtubeMode ?? (deps.youtube ? 'youtube-embed' : 'none') },
         weather: { configured: true, provider: 'open-meteo' },
+        football: { configured: Boolean(deps.football), provider: 'thesportsdb' },
         stt: { configured: isSttConfigured(config) && !!deps.stt, provider: config.stt.provider },
         tts: { configured: isTtsConfigured(config) && !!deps.tts, provider: config.tts.provider },
         live: { configured: !!deps.live, provider: deps.live ? 'gemini-live' : 'none' },
@@ -151,6 +154,7 @@ export function buildServer(deps: Deps): FastifyInstance {
           llm: deps.llm,
           search: isSearchConfigured(config) ? deps.search : null,
           weather: deps.weather,
+          football: deps.football,
           promptTemplate: deps.promptTemplate,
           tokenBudget: config.contextTokenBudget,
           maxOutputTokens: config.llm.maxOutputTokens,
@@ -190,6 +194,17 @@ export function buildServer(deps: Deps): FastifyInstance {
       if (!parsed.success) return reply.code(400).send({ error: { code: 'bad_request', message: 'city is required' } });
       try {
         return await deps.weather(parsed.data.city);
+      } catch (err) {
+        return sendError(reply, err);
+      }
+    });
+
+    app.get('/v1/football', { preHandler: requireAuth, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+      if (!deps.football) return sendError(reply, notConfigured('Football'));
+      const parsed = z.object({ team: z.string().trim().min(1).max(60) }).safeParse(req.query);
+      if (!parsed.success) return reply.code(400).send({ error: { code: 'bad_request', message: 'team is required' } });
+      try {
+        return await deps.football(parsed.data.team);
       } catch (err) {
         return sendError(reply, err);
       }

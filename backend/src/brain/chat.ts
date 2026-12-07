@@ -4,7 +4,8 @@ import type { SearchProvider } from '../providers/search/types.js';
 import type { WeatherReport } from '../tools/weather.js';
 import { fillPrompt, trimHistory } from './context.js';
 import { type ChatRequest, dropUnknownFaceActions, formatZodError, type Reply, ReplySchema } from './schema.js';
-import { REPLY_TOOL, WEATHER_TOOL, WEB_SEARCH_TOOL } from './tools.js';
+import { FOOTBALL_TOOL, REPLY_TOOL, WEATHER_TOOL, WEB_SEARCH_TOOL } from './tools.js';
+import type { FootballReport } from '../tools/football.js';
 
 export interface Source {
   id: number;
@@ -24,13 +25,14 @@ export interface FinalReply extends Omit<Reply, 'source_ids' | 'sources_agree'> 
 }
 
 export type ChatEvent =
-  | { type: 'status'; phase: 'thinking' | 'searching' | 'weather' | 'retrying' }
+  | { type: 'status'; phase: 'thinking' | 'searching' | 'weather' | 'football' | 'retrying' }
   | { type: 'final'; reply: FinalReply };
 
 export interface BrainDeps {
   llm: LlmProvider;
   search: SearchProvider | null;
   weather: (city: string) => Promise<WeatherReport>;
+  football?: (team: string) => Promise<FootballReport>;
   promptTemplate: string;
   tokenBudget: number;
   maxOutputTokens: number;
@@ -108,7 +110,7 @@ export async function* runChat(req: ChatRequest, deps: BrainDeps): AsyncGenerato
   }
 
   // A proactive line needs no web search (saves the free quota).
-  const tools = proactive ? [REPLY_TOOL] : [REPLY_TOOL, WEB_SEARCH_TOOL, WEATHER_TOOL];
+  const tools = proactive ? [REPLY_TOOL] : [REPLY_TOOL, WEB_SEARCH_TOOL, WEATHER_TOOL, ...(deps.football ? [FOOTBALL_TOOL] : [])];
   const sources = new Map<number, Source>();
   const usedTools = new Set<string>();
   let searchUnavailable = false;
@@ -220,6 +222,18 @@ export async function* runChat(req: ChatRequest, deps: BrainDeps): AsyncGenerato
           results.push({ type: 'tool_result', tool_use_id: call.id, content: JSON.stringify({ source_id: id, ...w }) });
         } catch (err) {
           results.push({ type: 'tool_result', tool_use_id: call.id, content: `weather_failed: ${err instanceof Error ? err.message : 'error'}`, is_error: true });
+        }
+      } else if (call.name === FOOTBALL_TOOL.name && deps.football) {
+        usedTools.add('get_football');
+        yield { type: 'status', phase: 'football' };
+        const team = typeof call.input.team === 'string' ? call.input.team.slice(0, 60) : '';
+        try {
+          const f = await deps.football(team);
+          const id = sources.size + 1;
+          sources.set(id, { id, title: f.source.title, url: f.source.url, kind: 'data' });
+          results.push({ type: 'tool_result', tool_use_id: call.id, content: JSON.stringify({ source_id: id, now_utc: new Date().toISOString().slice(0, 16), ...f }) });
+        } catch (err) {
+          results.push({ type: 'tool_result', tool_use_id: call.id, content: `football_failed: ${err instanceof Error ? err.message : 'error'} (try web_search)`, is_error: true });
         }
       } else {
         results.push({ type: 'tool_result', tool_use_id: call.id, content: `unknown_tool: ${call.name}`, is_error: true });

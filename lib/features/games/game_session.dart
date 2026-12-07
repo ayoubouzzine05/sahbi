@@ -40,10 +40,10 @@ class GameSession extends ChangeNotifier {
 
   GameKind? _kind;
   Riddle? _riddle;
+  final List<int> _recentRiddles = [];
   Trivia? _trivia;
   int _tries = 0;
   DateTime? _askedAt;
-  int _lastRiddle = -1;
   int _lastTrivia = -1;
 
   ReactionPhase reaction = ReactionPhase.off;
@@ -78,9 +78,16 @@ class GameSession extends ChangeNotifier {
   Line startRiddle() {
     stop();
     final list = GameBank.riddles;
-    var i = _r.nextInt(list.length);
-    if (i == _lastRiddle) i = (i + 1) % list.length;
-    _lastRiddle = i;
+    // Never one of the last half asked (it gets boring otherwise).
+    final fresh = [
+      for (var j = 0; j < list.length; j++)
+        if (!_recentRiddles.contains(j)) j,
+    ];
+    final i = fresh[_r.nextInt(fresh.length)];
+    _recentRiddles.add(i);
+    while (_recentRiddles.length > list.length ~/ 2) {
+      _recentRiddles.removeAt(0);
+    }
     _riddle = list[i];
     _kind = GameKind.riddle;
     _askedAt = _clock();

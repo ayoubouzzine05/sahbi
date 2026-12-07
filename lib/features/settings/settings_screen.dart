@@ -9,6 +9,8 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/zellige.dart';
 import '../../l10n/app_localizations.dart';
+import '../morocco/cities.dart';
+import '../morocco/football_watch.dart';
 import '../voice/mic_permission.dart';
 import '../voice/voice_types.dart';
 import '../voice/wake_model_manager.dart';
@@ -219,6 +221,130 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 value: s.fastBrain,
                 onChanged: (v) => _set((x) => x.copyWith(fastBrain: v)),
+              ),
+            ),
+
+            // ---- Morocco (prayer, Ramadan, Hijri, football, word of the day)
+            _section(l.secMorocco),
+            ZelligeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.prayerCity),
+                  DropdownButton<String>(
+                    key: const Key('city_dropdown'),
+                    isExpanded: true,
+                    value: moroccoCities.any((c) => c.id == s.city)
+                        ? s.city
+                        : moroccoCities.first.id,
+                    items: [
+                      for (final c in moroccoCities)
+                        DropdownMenuItem(
+                          value: c.id,
+                          child: Text(s.uiLocale == 'ar' ? c.ar : c.latin),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _set((x) => x.copyWith(city: v));
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Text(l.favoriteTeam),
+                  DropdownButton<String>(
+                    key: const Key('team_dropdown'),
+                    isExpanded: true,
+                    value: footballTeams.containsKey(s.favoriteTeam)
+                        ? s.favoriteTeam
+                        : '',
+                    items: [
+                      DropdownMenuItem(value: '', child: Text(l.teamNone)),
+                      for (final e in footballTeams.entries)
+                        DropdownMenuItem(
+                          value: e.key,
+                          child: Text(
+                            s.uiLocale == 'ar' ? e.value.ar : e.value.latin,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _set((x) => x.copyWith(favoriteTeam: v));
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Text(l.hijriOffsetLabel),
+                  Row(
+                    children: [
+                      IconButton(
+                        key: const Key('hijri_minus'),
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: s.hijriOffset <= -2
+                            ? null
+                            : () => _set(
+                                (x) =>
+                                    x.copyWith(hijriOffset: x.hijriOffset - 1),
+                              ),
+                      ),
+                      Text(
+                        s.hijriOffset > 0
+                            ? '+${s.hijriOffset}'
+                            : '${s.hijriOffset}',
+                      ),
+                      IconButton(
+                        key: const Key('hijri_plus'),
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: s.hijriOffset >= 2
+                            ? null
+                            : () => _set(
+                                (x) =>
+                                    x.copyWith(hijriOffset: x.hijriOffset + 1),
+                              ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            ZelligeCard(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    key: const Key('prayer_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.mosque_outlined),
+                    title: Text(l.prayerRemindersTitle),
+                    subtitle: Text(
+                      l.prayerRemindersSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: s.prayerReminders,
+                    onChanged: (v) =>
+                        _set((x) => x.copyWith(prayerReminders: v)),
+                  ),
+                  SwitchListTile(
+                    key: const Key('ramadan_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.nights_stay_outlined),
+                    title: Text(l.ramadanModeTitle),
+                    subtitle: Text(
+                      l.ramadanModeSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: s.ramadanMode,
+                    onChanged: (v) => _set((x) => x.copyWith(ramadanMode: v)),
+                  ),
+                  SwitchListTile(
+                    key: const Key('daily_morocco_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.menu_book_outlined),
+                    title: Text(l.dailyMoroccoTitle),
+                    subtitle: Text(
+                      l.dailyMoroccoSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: s.dailyMorocco,
+                    onChanged: (v) => _set((x) => x.copyWith(dailyMorocco: v)),
+                  ),
+                ],
               ),
             ),
 

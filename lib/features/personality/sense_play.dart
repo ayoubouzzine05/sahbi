@@ -26,10 +26,12 @@ class SensePlay extends ChangeNotifier {
     required this.quiet,
     required this.canTalk,
     required this.applyMute,
+    bool Function()? canTalkDirect,
     this.log,
     math.Random? random,
     DateTime Function()? clock,
-  }) : _r = random ?? math.Random(),
+  }) : canTalkDirect = canTalkDirect ?? canTalk,
+       _r = random ?? math.Random(),
        _clock = clock ?? DateTime.now;
 
   final CompanionController companion;
@@ -47,6 +49,10 @@ class SensePlay extends ChangeNotifier {
   /// Nothing else is going on (voice idle, no answer pending, app visible,
   /// no camera screen): a line would not cut anyone off.
   final bool Function() canTalk;
+
+  /// For [react] with `direct`: MIMO may talk over listening / thinking (the
+  /// user is playing with it), not over music or the camera screen.
+  final bool Function() canTalkDirect;
 
   /// Mutes / unmutes the rest of the app (stop talking, end the
   /// conversation, release the wake word).
@@ -66,9 +72,20 @@ class SensePlay extends ChangeNotifier {
   /// A small reaction: a line, or a hum when MIMO should stay quiet (Calm,
   /// night, busy) or when [chance] says so (so it does not talk every
   /// time). Muted: nothing.
-  Future<void> react(Line line, HumKind kind, {double chance = 1}) async {
+  ///
+  /// [direct]: the user is playing with MIMO on purpose (peekaboo): MIMO
+  /// answers with words even in Calm mode / at night (the user asked for a
+  /// real voice there, not a beep).
+  Future<void> react(
+    Line line,
+    HumKind kind, {
+    double chance = 1,
+    bool direct = false,
+  }) async {
     if (_muted) return;
-    final talk = !calm() && !quiet() && canTalk() && _r.nextDouble() < chance;
+    final talk = direct
+        ? canTalkDirect()
+        : !calm() && !quiet() && canTalk() && _r.nextDouble() < chance;
     if (talk) {
       await say(line);
     } else {
@@ -156,7 +173,9 @@ class SensePlay extends ChangeNotifier {
       companion.play(FaceAct.peekaboo);
       _darkTimer?.cancel();
       _darkTimer = Timer(const Duration(seconds: 10), () {
-        if (_coveredAt != null) unawaited(react(PoseLines.dark, HumKind.sad));
+        if (_coveredAt != null) {
+          unawaited(react(PoseLines.dark, HumKind.sad, direct: true));
+        }
       });
       log?.call('perception', 'eyes covered');
       return;
@@ -173,7 +192,13 @@ class SensePlay extends ChangeNotifier {
           const DetectedEmotion(Emotion.happy, 0.8, source: 'gesture'),
           hold: const Duration(seconds: 3),
         );
-      unawaited(react(_pick('pose.peek', PoseLines.peekaboo), HumKind.happy));
+      unawaited(
+        react(
+          _pick('pose.peek', PoseLines.peekaboo),
+          HumKind.happy,
+          direct: true,
+        ),
+      );
     } else {
       hum(HumKind.content);
     }

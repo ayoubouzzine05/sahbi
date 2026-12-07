@@ -390,3 +390,41 @@ The free Render plan sleeps after 15 min. Before this change, the 6 s health che
 | Mute gesture: phone face down = no talking, no listening, no hums until face up; palm (3 fingers) on the face = "shh" | DONE (tests) |
 | Hum mode: Calm mode / night / busy → hums made on the phone (7 kinds) instead of words; a purr when stroked | DONE (WAV test); sound NOT VERIFIED |
 | Debug: life needs, nap, tricks, MUTED | DONE |
+
+## v3 step 4: Moroccan pack + "only beeps" fix (NOT VERIFIED on a phone)
+
+**Fix (user report after step 3: peekaboo and Calm mode only beeped).**
+Hums are now short spoken Darija phrases in MIMO's own voice
+(`humVoiceLines`, `HumPlayer(speak:)`), softer (volume 0.6) in Calm mode;
+the synth chirp is only the offline fallback and never talks over the
+user. Peekaboo / covered-dark speak directly even in Calm mode or quiet
+hours (`canTalkDirect`).
+
+**Moroccan pack (`lib/features/morocco/`), all on the phone, offline:**
+- Prayer times for 20+ cities (`prayer_times.dart`, Habous method like
+  aladhan id 21; matches aladhan within ±1 min in tests). Settings: city.
+- Moroccan Hijri date (`hijri.dart`): crescent visibility (Yallop q) at
+  several Moroccan sites, calibrated on the 2026 Habous announcements;
+  Settings offset −2…+2 days for a real sighting that differs.
+- Ramadan: ftour / s7our / days left, "10 minutes to ftour" and
+  "sa77a ftourkoum" on time (Ramadan mode, on by default).
+- Prayer reminders (off by default), holiday greetings (religious and
+  national days), the old Darija word of the day (from 10:00) and the
+  proverb of the day (from 16:00): `MoroccoWatch`, once a day each, only
+  in a free moment, never in Calm mode / quiet hours (prayer/ftour still).
+- Fast answers on the phone: «fo9ach l3asr», «chmen salat jaya»,
+  «mwa9it salat», «fo9ach s7our», «chhal ba9i l ramadan», «lhijri»,
+  «3tini chi mtel», «kelma dyal lyoum». Bare «l3cha» (dinner) is not Isha.
+  Outside Ramadan «lftour» (breakfast) goes to the AI.
+- The AI gets the Moroccan context in `client.app_state` (city, Hijri,
+  next prayer, Ramadan, today's holiday, favourite team; max 600 chars).
+- Football: backend `get_football` tool + `GET /v1/football`
+  (TheSportsDB free API, cached 20 min): Lions and 14 Botola clubs,
+  last results, next matches, Botola top 8. The app follows the favourite
+  team (Settings, default Lions): reacts once to a new result (≤3 days
+  old) and says on match day that there is a match. Prompt v1.11.0.
+- 7 new riddles (7ajitek majitek) and no repeat within half the bank.
+- Debug screen: a "morocco" line (city, Hijri, next prayer, football).
+
+Tests: `test/unit/morocco_test.dart` (42), new chat tests; backend
+`test/football.test.ts`. Unverified: HUSA / Kawkab / CODM TheSportsDB ids.
