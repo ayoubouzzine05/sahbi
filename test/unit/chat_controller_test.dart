@@ -64,6 +64,7 @@ void main() {
   late MemoryStore memory;
   late ChatController chat;
   late ChatController Function(MoroccoDay day) withMorocco;
+  late ChatController Function(MemoryHooks h) withMemory;
   late List<AppSettings> settingUpdates;
   // When set, the mock backend waits on this before answering (simulates a
   // slow/stuck network request).
@@ -146,6 +147,18 @@ void main() {
       hooks: ChatHooks(updateSettings: (u) => settings = u(settings)),
       morocco: day,
       moroccoExtra: () => 'favourite team wydad',
+    );
+    withMemory = (h) => ChatController(
+      backend: backend,
+      settings: () => settings,
+      net: () => net,
+      voice: voice,
+      music: music,
+      memory: memory,
+      companion: CompanionController(),
+      log: log,
+      hooks: ChatHooks(updateSettings: (u) => settings = u(settings)),
+      memoryHooks: h,
     );
   });
 
@@ -272,6 +285,47 @@ void main() {
       expect(state.length, lessThanOrEqualTo(600));
       expect(state, contains('favourite team wydad'));
     });
+    test('step 5: dreams, diary, faces answer on the phone', () async {
+      final asked = <String>[];
+      var userTexts = 0;
+      Line l(String s) =>
+          Line(darijaAr: s, darijaLatin: s, msa: s, fr: s, en: s);
+      final m = withMemory(
+        MemoryHooks(
+          dream: () => l('7lamt b Chefchaouen'),
+          diary: () => l('lyoum l3bna'),
+          whoAmI: () async => l('nta Ayoub'),
+          rememberFace: (name, rel) async {
+            asked.add('$name/$rel');
+            return l('safi 3e9elt');
+          },
+          appState: () => 'sees now: Ayoub',
+          onUserText: () => userTexts++,
+        ),
+      );
+      await m.send('chno 7lamti lbare7?');
+      expect(m.messages.last.text, contains('Chefchaouen'));
+      await m.send('chno drna lyoum?');
+      expect(m.messages.last.text, contains('l3bna'));
+      await m.send('chkoun ana?');
+      expect(m.messages.last.text, contains('Ayoub'));
+      await m.send('3a9el 3lia, ana Ayoub');
+      await m.send('hada khoya Amine');
+      expect(asked, ['Ayoub/me', 'Amine/khoya']);
+      expect(calls, isEmpty);
+      expect(userTexts, 5);
+      await m.send('kifach dayr?');
+      final state = (lastBody()['client'] as Map)['app_state'] as String;
+      expect(state, contains('sees now: Ayoub'));
+      expect(state.length, lessThanOrEqualTo(600));
+    });
+    test(
+      'step 5: without memory hooks a dream question goes to the AI',
+      () async {
+        await chat.send('chno 7lamti?');
+        expect(calls, isNotEmpty);
+      },
+    );
     test(
       'step 3: "wrini chi 7araka" plays a trick (the new one first)',
       () async {

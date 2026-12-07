@@ -53,6 +53,9 @@ class CompanionController extends ChangeNotifier {
   /// A trick started (idle or asked): the app says its line or hums.
   void Function(Trick t)? onTrick;
 
+  /// Every trick played (silent or not), for the diary.
+  void Function(Trick t)? onTrickPlayed;
+
   Timer? _trickTimer;
 
   /// Plays a trick's skits one after the other.
@@ -70,6 +73,7 @@ class CompanionController extends ChangeNotifier {
 
     next();
     if (!silent) onTrick?.call(t);
+    onTrickPlayed?.call(t);
   }
 
   static bool _defaultQuiet(int h) => h >= 23 || h < 8;

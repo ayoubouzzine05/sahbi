@@ -161,9 +161,19 @@ class GameSession extends ChangeNotifier {
     });
   }
 
+  /// A riddle / question ended (won = the user found it). For the diary.
+  void Function(GameKind kind, bool won)? onResult;
+
   /// Checks the user's words against the waiting riddle / question.
   /// Null = no game waiting (the text goes to the normal brain).
   GameReply? answer(String text) {
+    final kind = _kind;
+    final r = _answer(text);
+    if (r != null && r.over && kind != null) onResult?.call(kind, r.won);
+    return r;
+  }
+
+  GameReply? _answer(String text) {
     if (!awaitingAnswer) return null;
     final t = ' ${normalizeText(text)} ';
     final tokens = t.trim().split(' ').expand(_variants).toSet();

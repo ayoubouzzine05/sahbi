@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:material_ui/material_ui.dart'
@@ -11,6 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/chat/chat_controller.dart';
 import '../features/memory/memory_store.dart';
+import '../features/diary/diary_book.dart';
+import '../features/diary/dreams.dart';
+import '../features/family/face_engine.dart';
+import '../features/family/face_engine_mlkit.dart';
+import '../features/family/family_lines.dart';
+import '../features/family/family_store.dart';
+import '../features/family/family_watch.dart';
+import 'encrypted_box.dart';
 import '../features/morocco/football_watch.dart';
 import '../features/morocco/morocco_day.dart';
 import '../features/morocco/morocco_watch.dart';
@@ -511,6 +521,7 @@ final ChangeNotifierProvider<ChatController> chatControllerProvider =
           tracer: ref.read(latencyTracerProvider),
           actions: ref.read(actionLogProvider),
         ),
+        memoryHooks: ref.read(memoryHooksProvider),
         morocco: ref.read(moroccoDayProvider),
         moroccoExtra: () {
           final t = ref.read(settingsProvider).favoriteTeam;
@@ -540,7 +551,15 @@ final ChangeNotifierProvider<RobotEyes> robotEyesProvider =
 
       final vision = ref.read(visionProvider);
       final eyes = RobotEyes(
-        camera: VisionEyeCamera(vision),
+        camera: VisionEyeCamera(
+          vision,
+          // Family faces need a bigger picture than eye-tracking.
+          preset: () =>
+              ref.read(settingsProvider).recognizeFamily &&
+                  !ref.read(familyStoreProvider).isEmpty
+              ? ResolutionPreset.medium
+              : ResolutionPreset.low,
+        ),
         busy: busy,
         onGaze: (g) => ref.read(companionProvider).glance(g),
         onReact: (jpeg) async {
@@ -1024,6 +1043,7 @@ final moroccoAlarmsProvider = Provider<void>((ref) {
       final f = football.takePending();
       if (f != null && calm()) {
         ref.read(actionLogProvider).add('morocco', 'football');
+        _note(ref, DiaryKind.football, f.darijaLatin);
         companion.interact();
         await chat.sayLocal(f, robotInitiated: true);
         return;
@@ -1045,6 +1065,322 @@ final moroccoAlarmsProvider = Provider<void>((ref) {
     (_) => unawaited(tick()),
   );
   ref.onDispose(timer.cancel);
+});
+
+// ------------------------------------------------ step 5: memory
+
+final familyBlobProvider = Provider<BlobStorage>(
+  (ref) => FileBlobStorage('mimo_family.enc'),
+);
+final diaryBlobProvider = Provider<BlobStorage>(
+  (ref) => FileBlobStorage('mimo_diary.enc'),
+);
+final photoStorageProvider = Provider<PhotoStorage>(
+  (ref) => FilePhotoStorage(),
+);
+
+/// Face detection + embedding on the phone (overridden in tests).
+final faceEngineProvider = Provider<FaceEngine>((ref) => MlKitFaceEngine());
+
+/// The family faces (names + face numbers, encrypted, on the phone).
+final familyStoreProvider = ChangeNotifierProvider<FamilyStore>((ref) {
+  final s = FamilyStore(
+    EncryptedBox(
+      keyStore: ref.read(keyValueStoreProvider),
+      blob: ref.read(familyBlobProvider),
+      keyName: 'family_key_v1',
+    ),
+  );
+  unawaited(s.load());
+  return s;
+});
+
+final familyWatchProvider = ChangeNotifierProvider<FamilyWatch>((ref) {
+  final w = FamilyWatch(
+    store: ref.read(familyStoreProvider),
+    engine: ref.read(faceEngineProvider),
+    enabled: () => ref.read(settingsProvider).recognizeFamily,
+  );
+  w.latestFrame = () => ref.read(robotEyesProvider).latestFrame();
+  return w;
+});
+
+/// "Nhar lyoum": the diary (encrypted, on the phone, 30 days).
+final diaryProvider = ChangeNotifierProvider<DiaryBook>((ref) {
+  final d = DiaryBook(
+    EncryptedBox(
+      keyStore: ref.read(keyValueStoreProvider),
+      blob: ref.read(diaryBlobProvider),
+      keyName: 'diary_key_v1',
+    ),
+    ref.read(photoStorageProvider),
+  );
+  unawaited(d.load());
+  return d;
+});
+
+final dreamBookProvider = Provider<DreamBook>(
+  (ref) => DreamBook(
+    saved: Dream.fromJson(_savedJson(_prefsOrNull(ref), 'mimo_dream')),
+  ),
+);
+
+void _saveDream(Ref ref) {
+  final d = ref.read(dreamBookProvider).last;
+  if (d == null) return;
+  unawaited(_prefsOrNull(ref)?.setString('mimo_dream', jsonEncode(d.toJson())));
+}
+
+/// Notes a diary moment (when the diary is on).
+void _note(Ref ref, String kind, [String text = '']) {
+  if (!ref.read(settingsProvider).diaryEnabled) return;
+  unawaited(ref.read(diaryProvider).add(kind, text));
+}
+
+/// Up to [n] face samples from the eyes' newest frames (~1 s apart).
+Future<List<Float32List>> _faceSamples(Ref ref, {int n = 3}) async {
+  final eyes = ref.read(robotEyesProvider);
+  final family = ref.read(familyWatchProvider);
+  final out = <Float32List>[];
+  Uint8List? prev;
+  for (var i = 0; i < n + 2 && out.length < n; i++) {
+    final f = eyes.latestFrame();
+    if (f != null && !identical(f, prev)) {
+      prev = f;
+      final s = await family.scanNow(f);
+      final e = s.embedding;
+      if (e != null) out.add(e);
+    }
+    if (out.length < n) {
+      await Future<void>.delayed(const Duration(milliseconds: 950));
+    }
+  }
+  return out;
+}
+
+const _diaryOff = Line(
+  darijaAr: 'المذكرات ديالي طافية فالإعدادات، ماكنكتب والو.',
+  darijaLatin: 'Lmodakkirat dyali tafya f l2i3dadat, ma kanktb walou.',
+  msa: 'المذكرات ديالي طافية فالإعدادات، ماكنكتب والو.',
+  fr: 'Le journal est désactivé.',
+  en: 'The diary is off.',
+  emotion: Emotion.neutral,
+  intensity: 0.4,
+);
+
+final memoryHooksProvider = Provider<MemoryHooks>((ref) {
+  return MemoryHooks(
+    dream: () {
+      if (!ref.read(settingsProvider).dreams) return DreamMaker.noDream;
+      final l = ref.read(dreamBookProvider).answer();
+      _saveDream(ref);
+      return l;
+    },
+    diary: () {
+      if (!ref.read(settingsProvider).diaryEnabled) return _diaryOff;
+      return DiaryBook.summary(ref.read(diaryProvider).today);
+    },
+    whoAmI: () async {
+      final s = ref.read(settingsProvider);
+      if (!s.recognizeFamily) return FamilyLines.recognitionOff;
+      final frame = ref.read(robotEyesProvider).latestFrame();
+      if (frame == null) {
+        return s.cameraEnabled ? FamilyLines.noFace : FamilyLines.eyesOff;
+      }
+      final r = await ref.read(familyWatchProvider).identify(frame);
+      if (r.scan.faces == 0 || r.scan.embedding == null) {
+        return FamilyLines.noFace;
+      }
+      final who = r.who;
+      if (who == null) return FamilyLines.unknownFace;
+      _note(ref, DiaryKind.seen, who.name);
+      return FamilyLines.youAre(who.name, who.relation);
+    },
+    rememberFace: (name, relation) async {
+      final s = ref.read(settingsProvider);
+      if (!s.recognizeFamily) return FamilyLines.recognitionOff;
+      var n = name;
+      if (n == null || n.isEmpty) {
+        if (relation == 'me' && s.userName.trim().isNotEmpty) {
+          n = s.userName.trim();
+        } else if (relation != null && relation != 'me') {
+          final rel = familyRelations[relation];
+          n = rel?.latin.split(' ').first;
+        }
+      }
+      if (n == null || n.isEmpty) return FamilyLines.askName;
+      if (ref.read(robotEyesProvider).latestFrame() == null) {
+        return s.cameraEnabled ? FamilyLines.noFace : FamilyLines.eyesOff;
+      }
+      final samples = await _faceSamples(ref);
+      if (samples.isEmpty) return FamilyLines.noFace;
+      final store = ref.read(familyStoreProvider);
+      final existed = store.byName(n) != null;
+      final p = await store.enroll(n, samples, relation: relation ?? '');
+      if (p == null) return FamilyLines.familyFull;
+      ref.read(familyWatchProvider).markGreeted(p.id);
+      _note(ref, DiaryKind.seen, p.name);
+      ref.read(actionLogProvider).add('family', 'enrolled', p.name);
+      return FamilyLines.remembered(p.name, more: existed);
+    },
+    appState: () {
+      final parts = <String>[
+        ?ref.read(familyWatchProvider).appState(),
+        if (ref.read(settingsProvider).diaryEnabled)
+          ?ref.read(diaryProvider).appState(),
+        if (ref.read(settingsProvider).dreams)
+          ?ref.read(dreamBookProvider).appState(),
+      ];
+      return parts.isEmpty ? null : parts.join('; ');
+    },
+    onUserText: () => _note(ref, DiaryKind.chat),
+  );
+});
+
+/// Step 5 loop: greets the family when they arrive, makes the night's
+/// dream and tells it in the morning, tells the day in the evening, and
+/// notes games / songs in the diary. Every 5 s while the app is open.
+final memoryLoopProvider = Provider<void>((ref) {
+  final companion = ref.read(companionProvider);
+  final chat = ref.read(chatControllerProvider);
+  final voice = ref.read(voiceControllerProvider);
+  final music = ref.read(musicControllerProvider);
+  final convo = ref.read(conversationProvider);
+  final wake = ref.read(wakeNameProvider);
+  final eyes = ref.read(robotEyesProvider);
+  final family = ref.read(familyWatchProvider);
+  final dreams = ref.read(dreamBookProvider);
+  final games = ref.read(gameProvider);
+  final prefs = _prefsOrNull(ref);
+  bool calm() =>
+      wake.foreground &&
+      !wake.externallyBlocked &&
+      voice.state == VoiceState.idle &&
+      !chat.busy &&
+      !music.playing &&
+      !convo.active &&
+      !games.active &&
+      !ref.read(sensePlayProvider).muted;
+  bool mayTalk() {
+    final s = ref.read(settingsProvider);
+    return s.talksOnItsOwn &&
+        !s.calmMode &&
+        !companion.behavior.scheduler.quietNow() &&
+        !companion.idle.asleep;
+  }
+
+  void onFrame(Uint8List jpeg) => unawaited(family.onFrame(jpeg));
+  eyes.frameListeners.add(onFrame);
+
+  games.onResult = (kind, won) =>
+      _note(ref, won ? DiaryKind.gameWin : DiaryKind.gameLose, kind.name);
+
+  companion.onTrickPlayed = (t) => _note(ref, DiaryKind.trick, t.id);
+
+  String? lastSong;
+  void onMusic() {
+    if (!music.playing) return;
+    final t = music.youtube?.playing == true
+        ? music.youtube?.current?.title
+        : music.snapshot.current?.title;
+    if (t == null || t.isEmpty || t == lastSong) return;
+    lastSong = t;
+    _note(ref, DiaryKind.song, t);
+  }
+
+  music.addListener(onMusic);
+
+  var running = false;
+  Future<void> tick() async {
+    if (running) return;
+    running = true;
+    try {
+      final s = ref.read(settingsProvider);
+      final now = DateTime.now();
+      // 1. Someone from the family arrived.
+      final who = family.takeArrival();
+      if (who != null) {
+        _note(ref, DiaryKind.seen, who.name);
+        ref.read(actionLogProvider).add('family', 'arrived', who.name);
+        final frame = eyes.latestFrame();
+        if (s.diaryEnabled && s.diaryPhotos && frame != null) {
+          unawaited(ref.read(diaryProvider).addPhoto(frame, who.name));
+        }
+        if (calm()) {
+          companion.interact();
+          // A greeting is a reaction (it also wakes MIMO up), but not in
+          // Calm mode / quiet hours: then a happy hum.
+          if (s.talksOnItsOwn &&
+              !s.calmMode &&
+              !companion.behavior.scheduler.quietNow()) {
+            await chat.sayLocal(
+              FamilyLines.greet(who.name, who.relation),
+              robotInitiated: true,
+            );
+          } else {
+            ref.read(sensePlayProvider).hmm(HumKind.happy);
+          }
+          return;
+        }
+      }
+      // 2. Make tonight's dream.
+      if (s.dreams && dreams.shouldDream(asleep: companion.idle.asleep)) {
+        final diary = ref.read(diaryProvider);
+        final day = now.hour >= 21 ? diary.today : diary.lastDay;
+        final team = footballTeams[s.favoriteTeam];
+        dreams.last = DreamMaker.make(
+          DreamBook.morningOf(now),
+          day: day,
+          userName: s.userName,
+          team: team == null ? null : (ar: team.ar, latin: team.latin),
+        );
+        _saveDream(ref);
+        ref.read(actionLogProvider).add('dream', 'made');
+      }
+      if (!calm() || !mayTalk()) return;
+      final sched = companion.behavior.scheduler;
+      // 3. Tell this morning's dream.
+      final d = s.dreams ? dreams.toTell() : null;
+      if (d != null && sched.canSpeak()) {
+        sched.record();
+        d.told = true;
+        _saveDream(ref);
+        _note(ref, DiaryKind.dream);
+        await chat.sayLocal(d.line, robotInitiated: true);
+        return;
+      }
+      // 4. Evening: tell the day once (20:00–22:00, if enough happened).
+      final key = DiaryBook.dateKey(now);
+      if (s.diaryEnabled &&
+          now.hour >= 20 &&
+          now.hour < 22 &&
+          prefs?.getString('mimo_diary_told') != key &&
+          sched.canSpeak()) {
+        final today = ref.read(diaryProvider).today;
+        if (today.events.length >= 3) {
+          sched.record();
+          unawaited(prefs?.setString('mimo_diary_told', key));
+          await chat.sayLocal(DiaryBook.summary(today), robotInitiated: true);
+        }
+      }
+    } catch (e) {
+      ref.read(errorLogProvider).add('memory', '$e');
+    } finally {
+      running = false;
+    }
+  }
+
+  final timer = Timer.periodic(
+    const Duration(seconds: 5),
+    (_) => unawaited(tick()),
+  );
+  ref.onDispose(() {
+    timer.cancel();
+    eyes.frameListeners.remove(onFrame);
+    music.removeListener(onMusic);
+    games.onResult = null;
+    companion.onTrickPlayed = null;
+  });
 });
 
 /// Shake the phone: the robot gets dizzy, then annoyed (pre-written lines,

@@ -8,6 +8,8 @@ import 'core/providers.dart';
 import 'core/theme.dart';
 import 'features/chat/chat_screen.dart';
 import 'features/debug/debug_screen.dart';
+import 'features/diary/diary_screen.dart';
+import 'features/family/family_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/live/live_screen.dart';
 import 'features/memory/memory_screen.dart';
@@ -57,6 +59,16 @@ GoRouter buildRouter() => GoRouter(
                   path: 'memory',
                   parentNavigatorKey: rootNavigatorKey,
                   builder: (_, _) => const MemoryScreen(),
+                ),
+                GoRoute(
+                  path: 'family',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (_, _) => const FamilyScreen(),
+                ),
+                GoRoute(
+                  path: 'diary',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (_, _) => const DiaryScreen(),
                 ),
                 GoRoute(
                   path: 'privacy',
@@ -127,6 +139,7 @@ class _SahbiAppState extends ConsumerState<SahbiApp>
     ref.read(shakeProvider);
     ref.read(sensePlayProvider);
     ref.read(moroccoAlarmsProvider);
+    ref.read(memoryLoopProvider);
     // Camera / mic owners and the one place that releases them.
     ref.read(visionProvider);
     ref.read(mimoWakeProvider);

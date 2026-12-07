@@ -138,6 +138,7 @@ class ChatController extends ChangeNotifier {
     this.fillerDelay = const Duration(seconds: 3),
     this.morocco,
     this.moroccoExtra,
+    this.memoryHooks,
   }) : responses = responses ?? PersonalityResponses(),
        context = context ?? ConversationContext(),
        _clock = clock ?? DateTime.now,
@@ -156,6 +157,9 @@ class ChatController extends ChangeNotifier {
 
   /// Extra Moroccan context for the AI (favourite team…).
   final String? Function()? moroccoExtra;
+
+  /// Dreams, diary and family faces (roadmap step 5).
+  final MemoryHooks? memoryHooks;
 
   void _timerRang(MimoTimer t) {
     if (_disposedChat) return;
@@ -384,6 +388,7 @@ class ChatController extends ChangeNotifier {
     final missed = companion.life.missedYou();
     companion.interact();
     hooks.userSpoke?.call();
+    memoryHooks?.onUserText?.call();
     _wasSpeaking = voice.state == VoiceState.speaking;
     await voice.interrupt(); // new input interrupts speech
     _abandonBrain();
@@ -522,6 +527,34 @@ class ChatController extends ChangeNotifier {
       return;
     }
 
+    // Step 5: dreams, the diary, "chkoun ana?", "3a9el 3lia, ana …".
+    final mh = memoryHooks;
+    if (mh != null) {
+      final mi = fastPath.memory(text);
+      if (mi != null) {
+        final line = switch (mi) {
+          AskDream() => mh.dream(),
+          AskDiary() => mh.diary(),
+          WhoAmI() => await mh.whoAmI(),
+          RememberFace(:final name, :final relation) => await mh.rememberFace(
+            name,
+            relation,
+          ),
+          _ => null,
+        };
+        if (line != null) {
+          hooks.actions?.add('memory', mi.runtimeType.toString());
+          voice.setThinking(false);
+          await _say(
+            _sahbi(line, ChatKind.command),
+            emotion: line.emotion,
+            intensity: line.intensity,
+          );
+          return;
+        }
+      }
+    }
+
     // Memory: "3qel 3la ..." / "remember that ..."
     final rem = _rememberRe.firstMatch(normalizeText(text, collapse: false));
     if (rem != null) {
@@ -553,6 +586,8 @@ class ChatController extends ChangeNotifier {
       AskProverb() ||
       AskWord() => m == null,
       AskFtour() => m == null || !m.isRamadan,
+      // Without the memory hooks these go to the AI.
+      AskDream() || AskDiary() || WhoAmI() || RememberFace() => true,
       _ => false,
     };
     if (fast != null && !skipFast) {
@@ -578,6 +613,10 @@ class ChatController extends ChangeNotifier {
         CancelTimer() =>
           timers.cancelAll() > 0 ? FastLines.timerCancelled : FastLines.noTimer,
         TimerLeft() => FastLines.timerLeft(timers.nextLeft),
+        AskDream() ||
+        AskDiary() ||
+        WhoAmI() ||
+        RememberFace() => throw StateError('memory intents are handled above'),
       };
       hooks.actions?.add('fast_path', fast.runtimeType.toString());
       voice.setThinking(false);
@@ -879,17 +918,33 @@ class ChatController extends ChangeNotifier {
         'memory': {'facts': memory.factsForBrain()},
       'client': {
         'local_time': now.toIso8601String(),
-        'app_state': [
-          music.playing
-              ? 'music playing: ${music.snapshot.current?.title ?? ''}'
-              : 'idle',
-          ?companion.temper.moodForBrain,
-          'feels ${companion.life.mood}',
-          ?_moroccoState(now),
-        ].join('; '),
+        'app_state': _cap(
+          600,
+          [
+            music.playing
+                ? 'music playing: ${music.snapshot.current?.title ?? ''}'
+                : 'idle',
+            ?companion.temper.moodForBrain,
+            'feels ${companion.life.mood}',
+            ?_moroccoState(now),
+            ?_memoryState(),
+          ].join('; '),
+        ),
         if (proactive) 'recent_remarks': companion.novelty.last('remark', 8),
       },
     };
+  }
+
+  static String _cap(int n, String s) => s.length > n ? s.substring(0, n) : s;
+
+  String? _memoryState() {
+    try {
+      final s = memoryHooks?.appState?.call();
+      if (s == null || s.isEmpty) return null;
+      return s.length > 200 ? s.substring(0, 200) : s;
+    } catch (_) {
+      return null;
+    }
   }
 
   String? _moroccoState(DateTime now) {
@@ -1284,4 +1339,34 @@ class ChatController extends ChangeNotifier {
     if (d != null && !d.isCompleted) d.complete();
     super.dispose();
   }
+}
+
+/// What the chat needs from the memory features (roadmap step 5).
+class MemoryHooks {
+  const MemoryHooks({
+    required this.dream,
+    required this.diary,
+    required this.whoAmI,
+    required this.rememberFace,
+    this.appState,
+    this.onUserText,
+  });
+
+  /// "chno 7lamti?"
+  final Line Function() dream;
+
+  /// "chno drna lyoum?"
+  final Line Function() diary;
+
+  /// "chkoun ana?"
+  final Future<Line> Function() whoAmI;
+
+  /// "3a9el 3lia, ana Ayoub" (name / relation may be null).
+  final Future<Line> Function(String? name, String? relation) rememberFace;
+
+  /// Short note for the AI (who is here, today, last dream).
+  final String? Function()? appState;
+
+  /// The user said something (the diary counts it, no words kept).
+  final void Function()? onUserText;
 }

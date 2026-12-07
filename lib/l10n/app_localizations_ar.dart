@@ -1101,4 +1101,94 @@ class L10nAr extends L10n {
 
   @override
   String get teamNone => 'حتى واحد';
+
+  @override
+  String get familyTitle => 'وجوه العائلة';
+
+  @override
+  String get familyIntro =>
+      'ميمو يقدر يسلم على الناس اللي زدتي بسميتهم. كيتحفظو غير أرقام كتوصف كل وجه، مشفرين فهاد التيليفون. حتى تصويرة ماكتتحفظ، وحتى حاجة ماكتمشي للأنترنيت. التعرف كيخدم ملي العينين (الكاميرا) مشعولين.';
+
+  @override
+  String get familyEmpty => 'حتى واحد مازال. زيد راسك هو الأول!';
+
+  @override
+  String get familyAdd => 'زيد شي واحد';
+
+  @override
+  String get familyName => 'السمية';
+
+  @override
+  String get familyRelation => 'شكون هو؟';
+
+  @override
+  String get familyEnrollHint =>
+      'شوف فالكاميرا فبلاصة فيها الضو، قد دراع. دوّر راسك شوية ملي ميمو كياخد التصاور.';
+
+  @override
+  String get familyCapture => 'خود التصاور';
+
+  @override
+  String get familyFacesOk => 'وجوه تحفظو';
+
+  @override
+  String get familyNoCamera => 'شعل الكاميرا فالإعدادات الأول.';
+
+  @override
+  String get familyNoFace => 'مالقيتش وجه واضح. قرب، شوف للضو، وعاود.';
+
+  @override
+  String get familyAddPhotos => 'زيد تصاور';
+
+  @override
+  String get familyDeleteAll => 'مسح كاع الوجوه';
+
+  @override
+  String get familyVoiceTip =>
+      'نصيحة: قدام ميمو تقدر تقول «عقل عليا، أنا أيوب» ولا «هادا خويا أمين»، وتسول «شكون أنا؟».';
+
+  @override
+  String get familyFull => 'العائلة عامرة (12 واحد).';
+
+  @override
+  String get recognizeFamilyTitle => 'يتعرف على العائلة';
+
+  @override
+  String get recognizeFamilySubtitle =>
+      'كيسلم على كل واحد بسميتو. غير فالتيليفون، خاص العينين (الكاميرا) مشعولين.';
+
+  @override
+  String get diaryTitle => 'المذكرات (نهار اليوم)';
+
+  @override
+  String get diaryIntro =>
+      'نوطات صغار على النهار: شحال من مرة هضرتو، اللعب، الأغاني، شكون جا. الهضرة ديالكم عمرها ماكتتحفظ. مشفرة فهاد التيليفون، 30 يوم.';
+
+  @override
+  String get diaryEmpty => 'مازال والو فالمذكرات.';
+
+  @override
+  String get diaryEnabledTitle => 'يكتب المذكرات';
+
+  @override
+  String get diaryPhotosTitle => 'تصاور ديال اللحظات الكبار';
+
+  @override
+  String get diaryPhotosSubtitle =>
+      'ملي يجي شي واحد من العائلة ميمو كيحتفظ بتصويرة (4 فالنهار بزاف، غير فهاد التيليفون).';
+
+  @override
+  String get dreamsTitle => 'الأحلام';
+
+  @override
+  String get dreamsSubtitle => 'ميمو كيحلم فالليل وكيعاود ليك الحلم فالصباح.';
+
+  @override
+  String get diaryDeleteDay => 'مسح هاد النهار';
+
+  @override
+  String get diaryToday => 'اليوم';
+
+  @override
+  String get relationNone => '—';
 }

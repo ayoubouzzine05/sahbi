@@ -2150,6 +2150,174 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'None'**
   String get teamNone;
+
+  /// No description provided for @familyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family faces'**
+  String get familyTitle;
+
+  /// No description provided for @familyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'MIMO can greet the people you add by name. Only numbers describing each face are kept, encrypted on this phone. No photo is kept and nothing is sent to the internet. Recognition works when the eyes (camera) are on.'**
+  String get familyIntro;
+
+  /// No description provided for @familyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody yet. Add yourself first!'**
+  String get familyEmpty;
+
+  /// No description provided for @familyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person'**
+  String get familyAdd;
+
+  /// No description provided for @familyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get familyName;
+
+  /// No description provided for @familyRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it?'**
+  String get familyRelation;
+
+  /// No description provided for @familyEnrollHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the camera in good light, about an arm away. Turn your head a little while MIMO takes pictures.'**
+  String get familyEnrollHint;
+
+  /// No description provided for @familyCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Take pictures'**
+  String get familyCapture;
+
+  /// No description provided for @familyFacesOk.
+  ///
+  /// In en, this message translates to:
+  /// **'faces captured'**
+  String get familyFacesOk;
+
+  /// No description provided for @familyNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the camera in Settings first.'**
+  String get familyNoCamera;
+
+  /// No description provided for @familyNoFace.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear face found. Come closer, face the light, and try again.'**
+  String get familyNoFace;
+
+  /// No description provided for @familyAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add more pictures'**
+  String get familyAddPhotos;
+
+  /// No description provided for @familyDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all faces'**
+  String get familyDeleteAll;
+
+  /// No description provided for @familyVoiceTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: in front of MIMO you can also say «3a9el 3lia, ana Ayoub» or «hada khoya Amine», and ask «chkoun ana?».'**
+  String get familyVoiceTip;
+
+  /// No description provided for @familyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The family is full (12 people).'**
+  String get familyFull;
+
+  /// No description provided for @recognizeFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognise the family'**
+  String get recognizeFamilyTitle;
+
+  /// No description provided for @recognizeFamilySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Greets people by name. On the phone only, needs the eyes (camera) on.'**
+  String get recognizeFamilySubtitle;
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diary (nhar lyoum)'**
+  String get diaryTitle;
+
+  /// No description provided for @diaryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Small notes about the day: how many times you talked, games, songs, who came. The words of your conversations are never kept. Encrypted on this phone, kept 30 days.'**
+  String get diaryIntro;
+
+  /// No description provided for @diaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the diary yet.'**
+  String get diaryEmpty;
+
+  /// No description provided for @diaryEnabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a diary'**
+  String get diaryEnabledTitle;
+
+  /// No description provided for @diaryPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos of big moments'**
+  String get diaryPhotosTitle;
+
+  /// No description provided for @diaryPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When a family member arrives MIMO keeps a picture (max 4 a day, only on this phone).'**
+  String get diaryPhotosSubtitle;
+
+  /// No description provided for @dreamsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dreams'**
+  String get dreamsTitle;
+
+  /// No description provided for @dreamsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MIMO dreams at night and tells you the dream in the morning.'**
+  String get dreamsSubtitle;
+
+  /// No description provided for @diaryDeleteDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this day'**
+  String get diaryDeleteDay;
+
+  /// No description provided for @diaryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get diaryToday;
+
+  /// No description provided for @relationNone.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get relationNone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

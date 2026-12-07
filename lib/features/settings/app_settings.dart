@@ -66,6 +66,10 @@ class AppSettings {
     this.hijriOffset = 0,
     this.favoriteTeam = 'morocco',
     this.dailyMorocco = true,
+    this.recognizeFamily = true,
+    this.diaryEnabled = true,
+    this.diaryPhotos = false,
+    this.dreams = true,
   });
 
   final String uiLocale; // ar | fr | en
@@ -173,6 +177,19 @@ class AppSettings {
   /// The proverb / old word of the day and holiday greetings.
   final bool dailyMorocco;
 
+  /// Step 5: greet the enrolled family by face (on the phone, only when
+  /// the eyes are on and someone was enrolled).
+  final bool recognizeFamily;
+
+  /// Step 5: "nhar lyoum" diary of the day's moments (no words kept).
+  final bool diaryEnabled;
+
+  /// Step 5: the diary may keep a few photos of big moments (off).
+  final bool diaryPhotos;
+
+  /// Step 5: MIMO dreams at night and tells it in the morning.
+  final bool dreams;
+
   /// The eyes look around by themselves.
   bool get eyesAutoOn => robotEyes && !calmMode;
 
@@ -245,6 +262,10 @@ class AppSettings {
     int? hijriOffset,
     String? favoriteTeam,
     bool? dailyMorocco,
+    bool? recognizeFamily,
+    bool? diaryEnabled,
+    bool? diaryPhotos,
+    bool? dreams,
     bool? cameraRationaleSeen,
     bool? keepScreenOn,
     bool clearDeviceVoice = false,
@@ -301,6 +322,10 @@ class AppSettings {
       hijriOffset: (hijriOffset ?? this.hijriOffset).clamp(-2, 2),
       favoriteTeam: favoriteTeam ?? this.favoriteTeam,
       dailyMorocco: dailyMorocco ?? this.dailyMorocco,
+      recognizeFamily: recognizeFamily ?? this.recognizeFamily,
+      diaryEnabled: diaryEnabled ?? this.diaryEnabled,
+      diaryPhotos: diaryPhotos ?? this.diaryPhotos,
+      dreams: dreams ?? this.dreams,
       cameraRationaleSeen: cameraRationaleSeen ?? this.cameraRationaleSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
@@ -354,6 +379,10 @@ class AppSettings {
     'hijriOffset': hijriOffset,
     'favoriteTeam': favoriteTeam,
     'dailyMorocco': dailyMorocco,
+    'recognizeFamily': recognizeFamily,
+    'diaryEnabled': diaryEnabled,
+    'diaryPhotos': diaryPhotos,
+    'dreams': dreams,
   };
 
   /// Trims, collapses whitespace, drops control/markup characters, caps length.
@@ -435,6 +464,10 @@ class AppSettings {
       hijriOffset: pick('hijriOffset', d.hijriOffset).clamp(-2, 2),
       favoriteTeam: pick('favoriteTeam', d.favoriteTeam),
       dailyMorocco: pick('dailyMorocco', d.dailyMorocco),
+      recognizeFamily: pick('recognizeFamily', d.recognizeFamily),
+      diaryEnabled: pick('diaryEnabled', d.diaryEnabled),
+      diaryPhotos: pick('diaryPhotos', d.diaryPhotos),
+      dreams: pick('dreams', d.dreams),
     );
   }
 

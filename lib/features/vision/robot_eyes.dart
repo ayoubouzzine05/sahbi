@@ -113,8 +113,12 @@ abstract class EyeCamera {
 /// The eyes' camera, always through [VisionController] (never a second
 /// stream).
 class VisionEyeCamera implements EyeCamera {
-  VisionEyeCamera(this.vision);
+  VisionEyeCamera(this.vision, {this.preset});
   final VisionController vision;
+
+  /// Picture size when the eyes open (bigger when family faces must be
+  /// recognised; low otherwise).
+  final ResolutionPreset Function()? preset;
   VisionCamera? _c;
 
   @override
@@ -122,6 +126,7 @@ class VisionEyeCamera implements EyeCamera {
     if (_c != null && vision.owner == VisionOwner.eyes) return true;
     _c = await vision.acquire(
       VisionOwner.eyes,
+      preset: preset?.call() ?? ResolutionPreset.low,
       onRevoked: () {
         _c = null;
         onLost?.call();
@@ -197,6 +202,9 @@ class RobotEyes extends ChangeNotifier {
 
   /// Every picture the eyes take (the phone body publishes it as a sense).
   void Function(Uint8List jpeg, CameraLens lens)? onJpeg;
+
+  /// More listeners of the eyes' frames (family faces, step 5).
+  final List<void Function(Uint8List jpeg)> frameListeners = [];
 
   /// The camera was covered (true: a hand over the eyes) or uncovered
   /// (false): MIMO plays peekaboo.
@@ -401,6 +409,9 @@ class RobotEyes extends ChangeNotifier {
       _last = jpeg;
       _lastAt = _clock();
       onJpeg?.call(jpeg, CameraLens.front);
+      for (final l in List.of(frameListeners)) {
+        l(jpeg);
+      }
       final sig = await sceneSignature(jpeg);
       if (sig == null) return;
       checkCover(sig);

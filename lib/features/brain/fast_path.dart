@@ -67,6 +67,47 @@ class AskWord extends FastIntent {
   const AskWord();
 }
 
+/// Memory (step 5): dreams, the diary, family faces.
+class AskDream extends FastIntent {
+  const AskDream();
+}
+
+class AskDiary extends FastIntent {
+  const AskDiary();
+}
+
+/// "chkoun ana?" / "wach 3reftini?"
+class WhoAmI extends FastIntent {
+  const WhoAmI();
+}
+
+/// "3a9el 3lia, ana Ayoub" / "hada khoya Amine": learn the face in front.
+class RememberFace extends FastIntent {
+  const RememberFace({this.name, this.relation});
+  final String? name;
+
+  /// A key of familyRelations, or null.
+  final String? relation;
+}
+
+/// Relation words → familyRelations keys.
+const relationWords = <String, String>{
+  'mama': 'mama', 'mami': 'mama', 'ماما': 'mama', 'مامي': 'mama', //
+  'mimti': 'mama', 'ميمتي': 'mama', 'maman': 'mama', 'mom': 'mama',
+  'baba': 'baba', 'بابا': 'baba', 'papa': 'baba', 'dad': 'baba',
+  'khoya': 'khoya', 'khouya': 'khoya', 'خويا': 'khoya', 'frere': 'khoya',
+  'brother': 'khoya',
+  'khti': 'khti', 'ختي': 'khti', 'soeur': 'khti', 'sister': 'khti',
+  'jeddi': 'jeddi', 'جدي': 'jeddi', 'papi': 'jeddi', 'grandpa': 'jeddi',
+  'jedda': 'jedda', 'جدتي': 'jedda', 'mi': 'jedda', 'مي': 'jedda',
+  'mamie': 'jedda', 'grandma': 'jedda',
+  '3ammi': '3ammi', 'khali': '3ammi', 'عمي': '3ammi', 'خالي': '3ammi',
+  '3amti': '3amti', 'khalti': '3amti', 'عمتي': '3amti', 'خالتي': '3amti',
+  'wldi': 'wld', 'ولدي': 'wld', 'bnti': 'bnt', 'بنتي': 'bnt',
+  'sa7bi': 'sa7bi', 'sa7bti': 'sa7bi', 'صاحبي': 'sa7bi', 'صاحبتي': 'sa7bi',
+  'rajli': 'zawj', 'mrati': 'zawj', 'راجلي': 'zawj', 'مراتي': 'zawj',
+};
+
 /// Light normalisation for this parser only: unlike [normalizeText] it keeps
 /// a lone "5" as a digit ("5 d9aye9" is five minutes, not "kh d9aye9").
 String _light(String raw) {
@@ -251,6 +292,112 @@ class FastPath {
   );
 
   /// Moroccan pack questions (null = none).
+  // ---- memory (step 5)
+  static final _dreamWord = RegExp(
+    r'(?:7lamti|7lemti|7lmti|7lamt|حلمتي|حلمت|l7olm|l7lem|الحلم|7olm|حلم|reve|rever|dream|dreamt|dreamed)(?=\s|$)',
+  );
+  static final _dreamAsk = RegExp(
+    r'(?:^|\s)(?:chno|achno|ach|wach|b ach|bach|chi|شنو|اشنو|اش|واش|باش|شي|3awed|3awd|عاود|7ki|7ky|حكي|احكي|qu|quoi|what|did you|tu as|as tu|have you)(?=\s|$)',
+  );
+  static final _diary = RegExp(
+    r'(?:(?:chno|achno|ach|شنو|اشنو|اش)\s+(?:drna|derna|dirna|درنا|dra|w9e3|wqe3|وقع|درا)\s+(?:lyoum|lyouma|l?youm|اليوم))|(?:nharna|نهارنا|nhar dyalna|journal|diary|notre journee|ma journee|our day|my day)|(?:(?:3awed|3awd|عاود|7ki|7ky|حكي|احكي|tell me about)\s+(?:lia|liya|ليا|li)?\s*(?:3la|على)?\s*(?:nhar|نهار|today|lyoum|اليوم)(?=\s|$))',
+  );
+  static final _whoAmI = RegExp(
+    r'(?:(?:chkoun|chkon|chkun|chkoune|شكون|شكون)\s+(?:ana|انا)(?=\s|$))|(?:(?:wach|واش)\s+(?:3reftini|3raftini|3arfni|3arefni|kat3rafni|kat3refni|kat3arfni|عرفتيني|عارفني|كتعرفني)(?=\s|$))|(?:^(?:3reftini|عرفتيني)(?=\s|$))|(?:qui suis je|tu me reconnais|tu sais qui je suis|who am i|do you know me|do you recognize me|do you recognise me)',
+  );
+  static final _rememberMe = RegExp(
+    r'(?:(?:3[q9]el|3a[q9]el|t3a[q9]el|tfekker|tfker|tfkker|7fed|7fd|عقل|تعقل|تفكر|حفظ)\s+(?:3lia|3liya|3liyya|3la wjhi|3la wjh|wjhi|عليا|عليه|على وجهي|وجهي))|(?:souviens toi de moi|rappelle toi de moi|retiens mon visage|souviens toi de mon visage|remember me|remember my face|learn my face)',
+  );
+  static final _rememberThis = RegExp(
+    r'(?:3[q9]el|3a[q9]el|t3a[q9]el|7fed|عقل|تعقل|حفظ)\s+(?:3la|على)\s+(\S+)',
+  );
+  static const _thisWords = {'hada', 'hadi', 'هادا', 'هادي', 'هذا', 'هذه'};
+  static final _thisIs = RegExp(
+    r'^(?:hada|hadi|هادا|هادي|هذا|هذه|c est|voici|this is)\s+(\S+)(?:\s+(\S+))?$',
+  );
+  static final _nameAfter = RegExp(
+    r'(?:^|\s)(?:ana|ana smiti|smiti|smiyti|انا|سميتي|je suis|je m appelle|moi c est|i am|i m|my name is|im)\s+(\S+)',
+  );
+  static const _notNames = {
+    'hna',
+    'هنا',
+    'mzyan',
+    'bikhir',
+    'labas',
+    'هو',
+    'hiya',
+    'howa',
+    'nta',
+    'nti',
+    'here',
+    'fine',
+    'ok',
+    'wakha',
+    'b',
+    'f',
+    'm3ak',
+    'معاك',
+    'smiti',
+    'سميتي',
+    'ana',
+    'انا',
+    'ghadi',
+    'baghi',
+    'bghit',
+    'kan',
+    'لي',
+  };
+
+  static String? _cleanName(String? w) {
+    if (w == null) return null;
+    final n = w.trim();
+    if (n.isEmpty || n.length > 24 || _notNames.contains(n)) return null;
+    if (RegExp(r'^[0-9]+$').hasMatch(n)) return null;
+    return RegExp(r'^[a-z]').hasMatch(n)
+        ? '${n[0].toUpperCase()}${n.substring(1)}'
+        : n;
+  }
+
+  /// Memory intents (dreams, diary, faces), or null.
+  FastIntent? memory(String raw) {
+    final t = _light(raw);
+    if (t.isEmpty) return null;
+    if (_whoAmI.hasMatch(t)) return const WhoAmI();
+    final me = _rememberMe.hasMatch(t);
+    final rt = _rememberThis.firstMatch(t)?.group(1);
+    final thisOne =
+        rt != null &&
+        (_thisWords.contains(rt) || relationWords.containsKey(rt));
+    if (me || thisOne) {
+      String? rel;
+      String? name;
+      final words = t.split(' ');
+      for (var i = 0; i < words.length; i++) {
+        final r = relationWords[words[i]];
+        if (r != null) {
+          rel = r;
+          if (i + 1 < words.length) name = _cleanName(words[i + 1]);
+          break;
+        }
+      }
+      name ??= _cleanName(_nameAfter.firstMatch(t)?.group(1));
+      return RememberFace(name: name, relation: me && rel == null ? 'me' : rel);
+    }
+    final ti = _thisIs.firstMatch(t);
+    if (ti != null) {
+      final rel = relationWords[ti.group(1)!];
+      if (rel != null) {
+        return RememberFace(name: _cleanName(ti.group(2)), relation: rel);
+      }
+    }
+    if (_diary.hasMatch(t)) return const AskDiary();
+    if (_dreamWord.hasMatch(t) &&
+        (_dreamAsk.hasMatch(t) || t.split(' ').length <= 3)) {
+      return const AskDream();
+    }
+    return null;
+  }
+
   FastIntent? _morocco(String t) {
     if (_word.hasMatch(t)) return const AskWord();
     if (_proverb.hasMatch(t)) return const AskProverb();
@@ -300,6 +447,7 @@ class FastPath {
     }
     if (_time.hasMatch(t) && !timerWord) return const AskTime();
     if (_date.hasMatch(t)) return const AskDate();
+    if (!timerWord) return memory(raw);
     return null;
   }
 }

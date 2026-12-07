@@ -428,3 +428,30 @@ hours (`canTalkDirect`).
 
 Tests: `test/unit/morocco_test.dart` (42), new chat tests; backend
 `test/football.test.ts`. Unverified: HUSA / Kawkab / CODM TheSportsDB ids.
+
+## v3 step 5: Memory (dreams, diary, family faces) (NOT VERIFIED on a phone)
+
+- **Family faces** (`lib/features/family/`): ML Kit face detection + MobileFaceNet
+  (`assets/models/mobilefacenet.tflite`, MIT, see `docs/FACE_MODEL.md`) on the phone.
+  Faces are aligned on the eyes (ArcFace 112×112 template), turned into 192 numbers and
+  compared by cosine (≥ 0.55 and 0.06 above the next person). Two matches within 12 s are
+  needed before a greeting; each person is greeted at most once every 3 h.
+  Only the numbers are kept, encrypted (AES-GCM, key in secure storage) in
+  `mimo_family.enc`. No photo, nothing sent online. Max 12 people × 12 samples.
+  - Enrol by voice in front of MIMO (eyes on): «3a9el 3lia, ana Ayoub», «hada khoya Amine»,
+    «3a9el 3la mama»; ask «chkoun ana?» / «wach 3reftini?».
+  - Or Settings → Memory → **Family faces** (front camera, 5 pictures, name, relation;
+    add pictures / delete / delete all; on/off switch).
+  - Recognition only runs when someone is enrolled, the switch is on and the eyes are on.
+- **Diary "nhar lyoum"** (`lib/features/diary/diary_book.dart`): counts chats (never the
+  words), games won/lost, songs, tricks, who came, football. Encrypted (`mimo_diary.enc`),
+  30 days. Optional photos (off by default) when a family member arrives, max 4 a day.
+  «chno drna lyoum?» answers on the phone; between 20:00 and 22:00 MIMO tells the day once
+  on its own (if ≥ 3 things happened, not in Calm / quiet hours).
+  Settings → Memory → **Diary**: switches, day cards, photos, delete day / all.
+- **Dreams** (`lib/features/diary/dreams.dart`): made at night (asleep after 21:00, or
+  before 05:00) from Moroccan places, people of the day, favourite team, songs; told once in
+  the morning (05:00–13:00); «chno 7lamti?» answers for 2 days.
+- The AI gets a short app-state note (who is here, today in numbers, last dream).
+- Android: `noCompress "tflite"`, R8 rules for TensorFlow Lite.
+- Tests: `test/unit/step5_memory_test.dart` (45), `chat_controller_test.dart` (+2).

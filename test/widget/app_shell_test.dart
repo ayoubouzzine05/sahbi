@@ -6,6 +6,7 @@ import 'package:sahbi/core/backend_client.dart';
 import 'package:sahbi/core/connectivity.dart';
 import 'package:sahbi/core/providers.dart';
 import 'package:sahbi/features/chat/chat_models.dart';
+import 'package:sahbi/features/diary/diary_book.dart';
 import 'package:sahbi/features/face/robot_face.dart';
 import 'package:sahbi/features/music/music_screen.dart';
 import 'package:sahbi/features/memory/memory_store.dart';
@@ -15,6 +16,7 @@ import 'package:sahbi/features/voice/mic_permission.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart' as f;
+import '../support/memory_fakes.dart';
 import '../support/music_fakes.dart';
 
 class FakeMic implements MicPermission {
@@ -41,6 +43,10 @@ Future<void> pumpApp(
         musicEngineProvider.overrideWithValue(FakeEngine()),
         keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
         blobStorageProvider.overrideWithValue(InMemoryBlobStorage()),
+        familyBlobProvider.overrideWithValue(InMemoryBlobStorage()),
+        diaryBlobProvider.overrideWithValue(InMemoryBlobStorage()),
+        photoStorageProvider.overrideWithValue(MemoryPhotoStorage()),
+        faceEngineProvider.overrideWithValue(FakeFaceEngine()),
         platformBridgeProvider.overrideWithValue(FakeBridge()),
         micPermissionProvider.overrideWithValue(FakeMic()),
         // No connectivity_plus plugin in widget tests: monitor not started.

@@ -730,6 +730,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => context.push('/settings/memory'),
                   ),
                   ListTile(
+                    key: const Key('open_family'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.face_retouching_natural_outlined),
+                    title: Text(l.familyTitle),
+                    subtitle: Text(
+                      s.recognizeFamily
+                          ? l.recognizeFamilyTitle
+                          : l.memoryOffLabel,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/settings/family'),
+                  ),
+                  ListTile(
+                    key: const Key('open_diary'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.auto_stories_outlined),
+                    title: Text(l.diaryTitle),
+                    subtitle: Text(
+                      s.diaryEnabled ? l.diaryEnabledTitle : l.memoryOffLabel,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/settings/diary'),
+                  ),
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.privacy_tip_outlined),
                     title: Text(l.secPrivacy),

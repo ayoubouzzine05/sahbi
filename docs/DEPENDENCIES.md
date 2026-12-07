@@ -30,6 +30,9 @@ All versions were added with `flutter pub add` / `npm install`, and are the reso
 | flutter_pcm_sound | 3.3.3 | Unlicense (public domain) | plays the PCM voice that Gemini Live streams back (live camera and, since Follow-up 9, the normal speaking voice at 25680 Hz) |
 | wakelock_plus | 1.8.2 | BSD-3-Clause | keeps the screen on while the face dashboard / live camera is visible |
 | sensors_plus | 7.1.1 (`flutter pub add`) | BSD-3-Clause | accelerometer for the shake reaction (read only while the app is open; no permission needed) |
+| google_mlkit_face_detection | 1.0.3 (`flutter pub add`) | MIT (plugin); Google ML Kit terms (bundled on-device model) | family faces: finds the face and eyes on the phone (step 5) |
+| tflite_flutter | 0.12.1 (`flutter pub add`) | Apache-2.0 | runs the MobileFaceNet face embedding on the phone (step 5) |
+| MobileFaceNet model (`assets/models/mobilefacenet.tflite`) | sha256 d8ba40c0… | MIT (syaringan357), from Apache-2.0 sirius-ai/MobileFaceNet_TF | see docs/FACE_MODEL.md |
 | webview_flutter | 4.14.1 | BSD-3-Clause | floating in-app card that runs YouTube's official IFrame embed player (music without leaving the app) |
 | webview_flutter_android | 4.14.1 | BSD-3-Clause | Android WebView implementation (media playback without a user gesture) |
 

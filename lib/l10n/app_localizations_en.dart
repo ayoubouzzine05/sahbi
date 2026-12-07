@@ -1109,4 +1109,96 @@ class L10nEn extends L10n {
 
   @override
   String get teamNone => 'None';
+
+  @override
+  String get familyTitle => 'Family faces';
+
+  @override
+  String get familyIntro =>
+      'MIMO can greet the people you add by name. Only numbers describing each face are kept, encrypted on this phone. No photo is kept and nothing is sent to the internet. Recognition works when the eyes (camera) are on.';
+
+  @override
+  String get familyEmpty => 'Nobody yet. Add yourself first!';
+
+  @override
+  String get familyAdd => 'Add a person';
+
+  @override
+  String get familyName => 'Name';
+
+  @override
+  String get familyRelation => 'Who is it?';
+
+  @override
+  String get familyEnrollHint =>
+      'Look at the camera in good light, about an arm away. Turn your head a little while MIMO takes pictures.';
+
+  @override
+  String get familyCapture => 'Take pictures';
+
+  @override
+  String get familyFacesOk => 'faces captured';
+
+  @override
+  String get familyNoCamera => 'Turn on the camera in Settings first.';
+
+  @override
+  String get familyNoFace =>
+      'No clear face found. Come closer, face the light, and try again.';
+
+  @override
+  String get familyAddPhotos => 'Add more pictures';
+
+  @override
+  String get familyDeleteAll => 'Delete all faces';
+
+  @override
+  String get familyVoiceTip =>
+      'Tip: in front of MIMO you can also say «3a9el 3lia, ana Ayoub» or «hada khoya Amine», and ask «chkoun ana?».';
+
+  @override
+  String get familyFull => 'The family is full (12 people).';
+
+  @override
+  String get recognizeFamilyTitle => 'Recognise the family';
+
+  @override
+  String get recognizeFamilySubtitle =>
+      'Greets people by name. On the phone only, needs the eyes (camera) on.';
+
+  @override
+  String get diaryTitle => 'Diary (nhar lyoum)';
+
+  @override
+  String get diaryIntro =>
+      'Small notes about the day: how many times you talked, games, songs, who came. The words of your conversations are never kept. Encrypted on this phone, kept 30 days.';
+
+  @override
+  String get diaryEmpty => 'Nothing in the diary yet.';
+
+  @override
+  String get diaryEnabledTitle => 'Keep a diary';
+
+  @override
+  String get diaryPhotosTitle => 'Photos of big moments';
+
+  @override
+  String get diaryPhotosSubtitle =>
+      'When a family member arrives MIMO keeps a picture (max 4 a day, only on this phone).';
+
+  @override
+  String get dreamsTitle => 'Dreams';
+
+  @override
+  String get dreamsSubtitle =>
+      'MIMO dreams at night and tells you the dream in the morning.';
+
+  @override
+  String get diaryDeleteDay => 'Delete this day';
+
+  @override
+  String get diaryToday => 'Today';
+
+  @override
+  String get relationNone => '—';
 }

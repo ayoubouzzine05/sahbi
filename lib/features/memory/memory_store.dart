@@ -50,9 +50,14 @@ abstract class BlobStorage {
 }
 
 class FileBlobStorage implements BlobStorage {
+  FileBlobStorage([this.fileName = 'sahbi_memory.enc']);
+
+  /// File in the app's private support directory.
+  final String fileName;
+
   Future<File> _file() async {
     final dir = await getApplicationSupportDirectory();
-    return File('${dir.path}/sahbi_memory.enc');
+    return File('${dir.path}/$fileName');
   }
 
   @override

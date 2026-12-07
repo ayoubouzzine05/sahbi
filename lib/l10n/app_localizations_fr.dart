@@ -1115,4 +1115,96 @@ class L10nFr extends L10n {
 
   @override
   String get teamNone => 'Aucune';
+
+  @override
+  String get familyTitle => 'Visages de la famille';
+
+  @override
+  String get familyIntro =>
+      'MIMO peut saluer par leur prénom les personnes que vous ajoutez. Seuls des nombres décrivant chaque visage sont gardés, chiffrés sur ce téléphone. Aucune photo n\'est gardée et rien n\'est envoyé sur internet. La reconnaissance marche quand les yeux (caméra) sont allumés.';
+
+  @override
+  String get familyEmpty => 'Personne pour l\'instant. Ajoutez-vous d\'abord !';
+
+  @override
+  String get familyAdd => 'Ajouter une personne';
+
+  @override
+  String get familyName => 'Prénom';
+
+  @override
+  String get familyRelation => 'Qui est-ce ?';
+
+  @override
+  String get familyEnrollHint =>
+      'Regardez la caméra, bien éclairé, à environ un bras. Tournez un peu la tête pendant que MIMO prend des photos.';
+
+  @override
+  String get familyCapture => 'Prendre les photos';
+
+  @override
+  String get familyFacesOk => 'visages pris';
+
+  @override
+  String get familyNoCamera => 'Activez d\'abord la caméra dans les Réglages.';
+
+  @override
+  String get familyNoFace =>
+      'Aucun visage net. Rapprochez-vous, face à la lumière, et réessayez.';
+
+  @override
+  String get familyAddPhotos => 'Ajouter des photos';
+
+  @override
+  String get familyDeleteAll => 'Effacer tous les visages';
+
+  @override
+  String get familyVoiceTip =>
+      'Astuce : devant MIMO vous pouvez aussi dire « 3a9el 3lia, ana Ayoub » ou « hada khoya Amine », et demander « chkoun ana ? ».';
+
+  @override
+  String get familyFull => 'La famille est complète (12 personnes).';
+
+  @override
+  String get recognizeFamilyTitle => 'Reconnaître la famille';
+
+  @override
+  String get recognizeFamilySubtitle =>
+      'Salue chacun par son prénom. Sur le téléphone uniquement, yeux (caméra) allumés.';
+
+  @override
+  String get diaryTitle => 'Journal (nhar lyoum)';
+
+  @override
+  String get diaryIntro =>
+      'De petites notes sur la journée : combien de fois vous avez parlé, jeux, chansons, qui est venu. Les mots de vos conversations ne sont jamais gardés. Chiffré sur ce téléphone, gardé 30 jours.';
+
+  @override
+  String get diaryEmpty => 'Rien dans le journal pour le moment.';
+
+  @override
+  String get diaryEnabledTitle => 'Tenir un journal';
+
+  @override
+  String get diaryPhotosTitle => 'Photos des grands moments';
+
+  @override
+  String get diaryPhotosSubtitle =>
+      'Quand un membre de la famille arrive, MIMO garde une photo (4 par jour max, seulement sur ce téléphone).';
+
+  @override
+  String get dreamsTitle => 'Rêves';
+
+  @override
+  String get dreamsSubtitle =>
+      'MIMO rêve la nuit et vous raconte son rêve le matin.';
+
+  @override
+  String get diaryDeleteDay => 'Effacer ce jour';
+
+  @override
+  String get diaryToday => 'Aujourd\'hui';
+
+  @override
+  String get relationNone => '—';
 }
