@@ -101,6 +101,15 @@ class PlatformBridge {
         'level': level,
       }))?.toDouble();
 
+  /// Step 6: Wi-Fi multicast lock, so the other MIMO's broadcasts arrive.
+  Future<bool> multicastLock(bool on) async {
+    try {
+      return await _ch.invokeMethod<bool>('multicastLock', {'on': on}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<double?> getMediaVolume() async =>
       (await _ch.invokeMethod<num>('getMediaVolume'))?.toDouble();
 

@@ -140,6 +140,7 @@ class _SahbiAppState extends ConsumerState<SahbiApp>
     ref.read(sensePlayProvider);
     ref.read(moroccoAlarmsProvider);
     ref.read(memoryLoopProvider);
+    ref.read(togetherLoopProvider);
     // Camera / mic owners and the one place that releases them.
     ref.read(visionProvider);
     ref.read(mimoWakeProvider);

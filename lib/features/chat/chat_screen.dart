@@ -106,6 +106,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               net: net,
               hasBackendUrl: backend.hasBaseUrl,
               sendToAi: settings.sendToAi,
+              offlineMode: settings.offlineMode,
             ),
             Expanded(
               child: chat.messages.isEmpty

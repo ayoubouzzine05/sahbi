@@ -816,5 +816,51 @@
   "@dreamsSubtitle": {},
   "@diaryDeleteDay": {},
   "@diaryToday": {},
-  "@relationNone": {}
+  "@relationNone": {},
+  "secTogether": "Together",
+  "@secTogether": {},
+  "focusTitle": "Focus with MIMO",
+  "@focusTitle": {},
+  "focusSubtitle": "Say \"nrkkzo\" or \"pomodoro\": MIMO stays quiet while you work and tells you when to rest.",
+  "@focusSubtitle": {},
+  "focusWorkLabel": "Work",
+  "@focusWorkLabel": {},
+  "focusBreakLabel": "Break",
+  "@focusBreakLabel": {},
+  "focusChipWork": "Focus",
+  "@focusChipWork": {},
+  "focusChipBreak": "Break",
+  "@focusChipBreak": {},
+  "friendsTitle": "MIMO friends",
+  "@friendsTitle": {},
+  "friendsSubtitle": "Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot's name is shared.",
+  "@friendsSubtitle": {},
+  "friendsNone": "No MIMO nearby yet. Open the app on the other phone, on the same Wi-Fi.",
+  "@friendsNone": {},
+  "friendsNoNetwork": "No Wi-Fi network: friends cannot be found.",
+  "@friendsNoNetwork": {},
+  "friendsTalk": "Talk",
+  "@friendsTalk": {},
+  "offlineModeTitle": "Offline mode",
+  "@offlineModeTitle": {},
+  "offlineModeSubtitle": "MIMO uses nothing online: time, timers, focus, prayer, games, faces and friends still work.",
+  "@offlineModeSubtitle": {},
+  "offlineModeBanner": "Offline mode: only what works on the phone.",
+  "@offlineModeBanner": {},
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "friendChip": "{name} is here",
+  "@friendChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/providers.dart';
+import '../focus/focus_session.dart';
 import '../../core/robot_body.dart' show TouchKind;
 import '../../core/theme.dart';
 import '../../core/ui_helpers.dart';
@@ -564,6 +565,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       net: net,
       hasBackendUrl: backend.hasBaseUrl,
       sendToAi: settings.sendToAi,
+      offlineMode: settings.offlineMode,
     );
 
     Widget navButton(IconData icon, String tip, VoidCallback onTap) =>
@@ -648,6 +650,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: top,
                   ),
                   banner,
+                  const _TogetherChips(),
                   if (chat.shownImages.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -693,6 +696,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Step 6: the focus countdown and "a MIMO friend is here" on the face.
+class _TogetherChips extends ConsumerWidget {
+  const _TogetherChips();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final focus = ref.watch(focusSessionProvider);
+    final friendsOn = ref.watch(
+      settingsProvider.select((s) => s.friendsEnabled),
+    );
+    final link = friendsOn ? ref.watch(friendLinkProvider) : null;
+    final friends = link?.friends ?? const [];
+    if (!focus.active && friends.isEmpty) return const SizedBox.shrink();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final left = focus.left;
+    final work = focus.phase == FocusPhase.work;
+    final color = work ? SahbiColors.coral : SahbiColors.green;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        alignment: WrapAlignment.center,
+        children: [
+          if (focus.active)
+            GestureDetector(
+              key: const Key('focus_chip'),
+              onLongPress: () => ref.read(focusSessionProvider).stop(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: color.withValues(alpha: 0.5)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        value: focus.progress.clamp(0.0, 1.0),
+                        strokeWidth: 2.5,
+                        color: color,
+                        backgroundColor: color.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${work ? l.focusChipWork : l.focusChipBreak} '
+                      '${focus.round}/${focus.rounds} · '
+                      '${two(left.inMinutes)}:${two(left.inSeconds % 60)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: SahbiColors.textPrimary,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (friends.isNotEmpty)
+            Container(
+              key: const Key('friend_chip'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: SahbiColors.green.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    link!.talking
+                        ? Icons.record_voice_over_rounded
+                        : Icons.smart_toy_outlined,
+                    size: 16,
+                    color: SahbiColors.green,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.friendChip(friends.first.name),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: SahbiColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

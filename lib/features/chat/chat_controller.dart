@@ -12,6 +12,7 @@ import '../brain/brain_models.dart';
 import '../brain/command_parser.dart';
 import '../behavior/novelty.dart';
 import '../brain/fast_path.dart';
+import '../together/together_skills.dart';
 import '../timers/timer_service.dart';
 import '../face/face_act.dart';
 import '../brain/text_normalizer.dart';
@@ -139,6 +140,7 @@ class ChatController extends ChangeNotifier {
     this.morocco,
     this.moroccoExtra,
     this.memoryHooks,
+    this.together,
   }) : responses = responses ?? PersonalityResponses(),
        context = context ?? ConversationContext(),
        _clock = clock ?? DateTime.now,
@@ -160,6 +162,9 @@ class ChatController extends ChangeNotifier {
 
   /// Dreams, diary and family faces (roadmap step 5).
   final MemoryHooks? memoryHooks;
+
+  /// Step 6: focus sessions, the other MIMO, sums, offline skills.
+  final TogetherHooks? together;
 
   void _timerRang(MimoTimer t) {
     if (_disposedChat) return;
@@ -389,6 +394,7 @@ class ChatController extends ChangeNotifier {
     companion.interact();
     hooks.userSpoke?.call();
     memoryHooks?.onUserText?.call();
+    together?.onUserText?.call();
     _wasSpeaking = voice.state == VoiceState.speaking;
     await voice.interrupt(); // new input interrupts speech
     _abandonBrain();
@@ -506,6 +512,26 @@ class ChatController extends ChangeNotifier {
       );
       return;
     }
+    // Step 6: focus, the other MIMO, sums, "what can you do offline".
+    final tg = together?.handle(text);
+    if (tg != null) {
+      hooks.actions?.add(
+        'together',
+        text.length > 40 ? text.substring(0, 40) : text,
+      );
+      voice.setThinking(false);
+      final line = tg.line;
+      if (line != null) {
+        await _say(
+          _sahbi(line, ChatKind.command),
+          emotion: line.emotion,
+          intensity: line.intensity,
+        );
+      }
+      tg.after?.call();
+      return;
+    }
+
     if (_gameRe.hasMatch(normalizeText(text))) {
       final first = hooks.startGame?.call(text);
       if (first != null) {
@@ -593,13 +619,16 @@ class ChatController extends ChangeNotifier {
     if (fast != null && !skipFast) {
       final now = now0;
       final line = switch (fast) {
+        // The Moroccan calendar follows its own clock (one clock per day).
         AskPrayer(:final prayer) =>
-          prayer == null ? m!.nextPrayerLine(now) : m!.prayerTime(prayer, now),
-        AskAllPrayers() => m!.allPrayers(now),
-        AskFtour() => m!.ftourLine(now),
-        AskS7our() => m!.s7ourLine(now),
-        AskRamadan() => m!.ramadanLine(now),
-        AskHijri() => m!.hijriLine(now),
+          prayer == null
+              ? m!.nextPrayerLine(m.now)
+              : m!.prayerTime(prayer, m.now),
+        AskAllPrayers() => m!.allPrayers(m.now),
+        AskFtour() => m!.ftourLine(m.now),
+        AskS7our() => m!.s7ourLine(m.now),
+        AskRamadan() => m!.ramadanLine(m.now),
+        AskHijri() => m!.hijriLine(m.now),
         AskProverb() => m!.mtelLine(
           m: companion.novelty.pick<Mtel>('mtel', amthal, (x) => x.latin),
         ),
@@ -785,6 +814,7 @@ class ChatController extends ChangeNotifier {
     final s = settings();
     final n = net();
     if (!s.sendToAi) return 'ai_disabled';
+    if (s.offlineMode) return 'offline_mode';
     if (!backend.hasBaseUrl) return 'backend_not_set';
     if (!n.hasNetwork) return 'no_internet';
     if (n.backendReachable != true) return 'server_unreachable';
@@ -1342,6 +1372,17 @@ class ChatController extends ChangeNotifier {
 }
 
 /// What the chat needs from the memory features (roadmap step 5).
+/// Step 6 skills answered on the phone (see TogetherSkills).
+class TogetherHooks {
+  const TogetherHooks({required this.handle, this.onUserText});
+
+  /// A local answer for this text, or null (then the normal pipeline runs).
+  final TogetherReply? Function(String text) handle;
+
+  /// The user said something (stops a chat between two MIMOs).
+  final void Function()? onUserText;
+}
+
 class MemoryHooks {
   const MemoryHooks({
     required this.dream,

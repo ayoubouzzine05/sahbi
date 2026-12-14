@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/chat/chat_controller.dart';
 import '../features/memory/memory_store.dart';
 import '../features/diary/diary_book.dart';
+import '../features/face/face_act.dart';
 import '../features/diary/dreams.dart';
 import '../features/family/face_engine.dart';
 import '../features/family/face_engine_mlkit.dart';
@@ -48,6 +49,11 @@ import '../features/personality/voice_state.dart';
 import '../features/robot_link/robot_link_controller.dart';
 import '../features/personality/emotion.dart';
 import '../features/settings/app_settings.dart';
+import '../features/focus/focus_lines.dart';
+import '../features/focus/focus_session.dart';
+import '../features/friends/friend_link.dart';
+import '../features/friends/friend_transport.dart';
+import '../features/together/together_skills.dart';
 import '../features/vision/robot_eyes.dart';
 import '../features/vision/vision_controller.dart';
 import '../features/voice/mimo_wake.dart';
@@ -155,7 +161,10 @@ final memoryStoreProvider = ChangeNotifierProvider<MemoryStore>((ref) {
   return s;
 });
 
-final deviceSttProvider = Provider<SttProvider>((ref) => DeviceStt());
+final deviceSttProvider = Provider<SttProvider>(
+  (ref) =>
+      DeviceStt(null, () => !ref.read(connectivityProvider).value.hasNetwork),
+);
 final cloudSttProvider = Provider<SttProvider>(
   (ref) => CloudStt(
     ref.read(backendClientProvider),
@@ -397,7 +406,9 @@ final ChangeNotifierProvider<CompanionController> companionProvider =
 /// MIMO's hums (Calm mode, small nonverbal reactions), made on the phone.
 final humProvider = Provider<HumPlayer>((ref) {
   final h = HumPlayer(
-    enabled: () => ref.read(settingsProvider).ttsMode != TtsMode.off,
+    enabled: () =>
+        ref.read(settingsProvider).ttsMode != TtsMode.off &&
+        !ref.read(focusSessionProvider).quiet,
     // MIMO's own voice (the same voice as speech), not synth beeps.
     speak: (text) async {
       final v = ref.read(voiceControllerProvider);
@@ -435,6 +446,7 @@ final ChangeNotifierProvider<SensePlay> sensePlayProvider =
         calm: () => ref.read(settingsProvider).calmMode,
         quiet: () => companion.behavior.scheduler.quietNow(),
         canTalk: () =>
+            !ref.read(focusSessionProvider).quiet &&
             wake.foreground &&
             !wake.externallyBlocked &&
             voice.state == VoiceState.idle &&
@@ -522,6 +534,7 @@ final ChangeNotifierProvider<ChatController> chatControllerProvider =
           actions: ref.read(actionLogProvider),
         ),
         memoryHooks: ref.read(memoryHooksProvider),
+        together: ref.read(togetherHooksProvider),
         morocco: ref.read(moroccoDayProvider),
         moroccoExtra: () {
           final t = ref.read(settingsProvider).favoriteTeam;
@@ -764,7 +777,9 @@ final proactiveProvider = Provider<void>((ref) {
       voice.state == VoiceState.idle &&
       !chat.busy &&
       !music.playing &&
-      !convo.active;
+      !convo.active &&
+      // Focus session: MIMO keeps quiet until the break.
+      !ref.read(focusSessionProvider).quiet;
   final behavior = companion.behavior;
   // The autonomous loop may only start something when nothing else is
   // going on and the user allows MIMO to talk by itself.
@@ -1001,7 +1016,8 @@ final moroccoAlarmsProvider = Provider<void>((ref) {
       !music.playing &&
       !convo.active &&
       !ref.read(gameProvider).active &&
-      !ref.read(sensePlayProvider).muted;
+      !ref.read(sensePlayProvider).muted &&
+      !ref.read(focusSessionProvider).quiet;
   var running = false;
 
   Future<void> say(String key, Line line) async {
@@ -1266,7 +1282,8 @@ final memoryLoopProvider = Provider<void>((ref) {
     return s.talksOnItsOwn &&
         !s.calmMode &&
         !companion.behavior.scheduler.quietNow() &&
-        !companion.idle.asleep;
+        !companion.idle.asleep &&
+        !ref.read(focusSessionProvider).quiet;
   }
 
   void onFrame(Uint8List jpeg) => unawaited(family.onFrame(jpeg));
@@ -1587,4 +1604,190 @@ final hardwareGuardProvider = Provider<HardwareGuard>((ref) {
     if (a?.robotEyes != b.robotEyes) unawaited(g.onCameraToggle(b.robotEyes));
   });
   return g;
+});
+
+// ---------------------------------------------------------------------------
+// Step 6: together — focus sessions, MIMO friends, offline core.
+// ---------------------------------------------------------------------------
+
+/// Plays a face skit on the robot body when there is one, else on the phone.
+void _act(Ref ref, FaceAct a) {
+  final c = ref.read(companionProvider);
+  final b = c.body;
+  b == null ? c.play(a) : unawaited(b.playAct(a.wire));
+}
+
+/// The focus (pomodoro) session; survives an app restart.
+final focusSessionProvider = ChangeNotifierProvider<FocusSession>((ref) {
+  final prefs = _prefsOrNull(ref);
+  final f = FocusSession();
+  f.restore(prefs?.getString('mimo_focus'));
+  f.onSave = (j) => unawaited(prefs?.setString('mimo_focus', j));
+  return f;
+});
+
+/// How MIMOs reach each other (UDP on the LAN; tests use a fake).
+final friendTransportProvider = Provider<FriendTransport>(
+  (ref) => UdpFriendTransport(
+    onLock: ref.read(platformBridgeProvider).multicastLock,
+  ),
+);
+
+/// Another MIMO on the same Wi-Fi / hotspot (UDP broadcast). Only the
+/// robot's name, a random id and script numbers are sent.
+final ChangeNotifierProvider<FriendLink> friendLinkProvider =
+    ChangeNotifierProvider<FriendLink>((ref) {
+      final companion = ref.read(companionProvider);
+      final wake = ref.read(wakeNameProvider);
+      final link = FriendLink(
+        transport: ref.read(friendTransportProvider),
+        myName: () => ref.read(settingsProvider).displayRobotName('MIMO'),
+        speak: (line, act) async {
+          if (act != null) _act(ref, act);
+          await ref
+              .read(chatControllerProvider)
+              .sayLocal(line, robotInitiated: true);
+        },
+        playAct: (a) => _act(ref, a),
+        canChat: () {
+          final s = ref.read(settingsProvider);
+          final chat = ref.read(chatControllerProvider);
+          final v = ref.read(voiceControllerProvider).state;
+          return s.friendsEnabled &&
+              wake.foreground &&
+              (v == VoiceState.idle || chat.robotTalking) &&
+              !chat.busy &&
+              !ref.read(musicControllerProvider).playing &&
+              !ref.read(conversationProvider).active &&
+              !ref.read(gameProvider).active &&
+              !ref.read(focusSessionProvider).quiet &&
+              !ref.read(sensePlayProvider).muted &&
+              !companion.idle.asleep &&
+              !companion.temper.sulking;
+        },
+        mayStart: () {
+          final s = ref.read(settingsProvider);
+          return s.talksOnItsOwn &&
+              !s.calmMode &&
+              !companion.behavior.scheduler.quietNow();
+        },
+        log: (w, d) => ref.read(actionLogProvider).add('friends', w, d),
+      );
+      // While two MIMOs talk, the other one's voice must not wake this one.
+      var suspended = false;
+      var lastPeer = '';
+      void onChange() {
+        if (link.talking && !suspended) {
+          suspended = true;
+          wake.suspend();
+          ref.read(mimoWakeProvider).suspend();
+          final f = link.friends;
+          lastPeer = f.isEmpty ? '' : f.first.name;
+        } else if (!link.talking && suspended) {
+          suspended = false;
+          wake.resume();
+          ref.read(mimoWakeProvider).resume();
+          if (lastPeer.isNotEmpty) _note(ref, DiaryKind.friend, lastPeer);
+        }
+      }
+
+      link.addListener(onChange);
+      void apply(bool on) {
+        if (on && !link.running) {
+          unawaited(link.start());
+        } else if (!on && link.running) {
+          unawaited(link.stop());
+        }
+      }
+
+      apply(ref.read(settingsProvider).friendsEnabled);
+      ref.listen<AppSettings>(
+        settingsProvider,
+        (_, s) => apply(s.friendsEnabled),
+      );
+      ref.onDispose(() {
+        link.removeListener(onChange);
+        if (suspended) wake.resume();
+      });
+      return link;
+    });
+
+/// Answers the step 6 commands (focus, friends, sums, offline skills).
+final togetherSkillsProvider = Provider<TogetherSkills>((ref) {
+  return TogetherSkills(
+    focus: ref.read(focusSessionProvider),
+    friends: () => ref.read(friendLinkProvider),
+    focusMinutes: () => ref.read(settingsProvider).focusMinutes,
+    breakMinutes: () => ref.read(settingsProvider).breakMinutes,
+    friendsEnabled: () => ref.read(settingsProvider).friendsEnabled,
+    timersRunning: () =>
+        ref.read(chatControllerProvider).timers.timers.isNotEmpty,
+  );
+});
+
+final togetherHooksProvider = Provider<TogetherHooks>((ref) {
+  return TogetherHooks(
+    handle: (t) => ref.read(togetherSkillsProvider).handle(t),
+    onUserText: () {
+      if (ref.read(settingsProvider).friendsEnabled) {
+        ref.read(friendLinkProvider).interrupt();
+      }
+    },
+  );
+});
+
+/// Step 6 loop: focus round ends are announced out loud (even in Calm
+/// mode: the user asked for them) and noted in the diary; the offline
+/// mode setting is applied to the connectivity monitor.
+final togetherLoopProvider = Provider<void>((ref) {
+  final focus = ref.read(focusSessionProvider);
+  final net = ref.read(connectivityProvider);
+  net.forcedOffline = ref.read(settingsProvider).offlineMode;
+  ref.listen<AppSettings>(settingsProvider, (_, s) {
+    net.forcedOffline = s.offlineMode;
+  });
+  if (ref.read(settingsProvider).friendsEnabled) ref.read(friendLinkProvider);
+  ref.listen<AppSettings>(settingsProvider, (a, b) {
+    if (b.friendsEnabled && a?.friendsEnabled != true) {
+      ref.read(friendLinkProvider);
+    }
+  });
+
+  Future<void> say(Line line, [FaceAct? act]) async {
+    final chat = ref.read(chatControllerProvider);
+    ref.read(companionProvider).interact();
+    if (act != null) _act(ref, act);
+    await chat.sayLocal(line, robotInitiated: true);
+  }
+
+  focus.onEvent = (e) {
+    ref.read(actionLogProvider).add('focus', e.name, 'round ${focus.round}');
+    switch (e) {
+      case FocusEvent.workDone:
+        _note(ref, DiaryKind.focus, '${focus.work.inMinutes}');
+        unawaited(
+          say(
+            FocusLines.workDone(
+              focus.round,
+              focus.rounds,
+              focus.rest.inMinutes,
+            ),
+            FaceAct.sparkle,
+          ),
+        );
+      case FocusEvent.restDone:
+        unawaited(say(FocusLines.restDone(focus.round, focus.work.inMinutes)));
+      case FocusEvent.allDone:
+        _note(ref, DiaryKind.focus, '${focus.work.inMinutes}');
+        unawaited(
+          say(
+            FocusLines.allDone(focus.rounds, focus.focusedMinutes),
+            FaceAct.dance,
+          ),
+        );
+      case FocusEvent.started || FocusEvent.stopped:
+        break; // said by the command itself
+    }
+  };
+  ref.onDispose(() => focus.onEvent = null);
 });

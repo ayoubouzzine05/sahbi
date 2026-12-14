@@ -16,6 +16,7 @@ String errorText(L10n l, String? code) => switch (code) {
   'backend_not_set' => l.backendNotSetBanner,
   'server_unreachable' => l.serverUnreachableBanner,
   'ai_disabled' => l.aiDisabledBanner,
+  'offline_mode' => l.offlineModeBanner,
   _ => l.errServer,
 };
 
@@ -27,7 +28,11 @@ class ConnectivityBanner extends StatelessWidget {
     required this.hasBackendUrl,
     required this.sendToAi,
     this.onlyOffline = false,
+    this.offlineMode = false,
   });
+
+  /// Offline mode chosen in the settings (not a network problem).
+  final bool offlineMode;
 
   /// Show only "no internet" (and a missing backend URL, which cannot happen
   /// in a release build: the URL is built in) — face screen.
@@ -42,7 +47,10 @@ class ConnectivityBanner extends StatelessWidget {
     final l = L10n.of(context);
     String? text;
     IconData icon = Icons.cloud_off_rounded;
-    if (onlyOffline && hasBackendUrl) {
+    if (offlineMode) {
+      text = l.offlineModeBanner;
+      icon = Icons.airplanemode_active_rounded;
+    } else if (onlyOffline && hasBackendUrl) {
       if (!net.hasNetwork) text = l.offlineBanner;
     } else if (!hasBackendUrl) {
       text = l.backendNotSetBanner;

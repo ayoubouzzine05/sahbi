@@ -372,5 +372,51 @@
   "dreamsSubtitle": "MIMO rêve la nuit et vous raconte son rêve le matin.",
   "diaryDeleteDay": "Effacer ce jour",
   "diaryToday": "Aujourd'hui",
-  "relationNone": "—"
+  "relationNone": "—",
+  "secTogether": "Ensemble",
+  "@secTogether": {},
+  "focusTitle": "Concentration avec MIMO",
+  "@focusTitle": {},
+  "focusSubtitle": "Dis « on se concentre » ou « pomodoro » : MIMO se tait pendant le travail et te dit quand faire une pause.",
+  "@focusSubtitle": {},
+  "focusWorkLabel": "Travail",
+  "@focusWorkLabel": {},
+  "focusBreakLabel": "Pause",
+  "@focusBreakLabel": {},
+  "focusChipWork": "Focus",
+  "@focusChipWork": {},
+  "focusChipBreak": "Pause",
+  "@focusChipBreak": {},
+  "friendsTitle": "Amis MIMO",
+  "@friendsTitle": {},
+  "friendsSubtitle": "Deux MIMO sur le même Wi-Fi (ou partage de connexion) se trouvent et discutent. Seul le nom du robot est partagé.",
+  "@friendsSubtitle": {},
+  "friendsNone": "Aucun MIMO à côté. Ouvre l'app sur l'autre téléphone, sur le même Wi-Fi.",
+  "@friendsNone": {},
+  "friendsNoNetwork": "Pas de réseau Wi-Fi : impossible de trouver des amis.",
+  "@friendsNoNetwork": {},
+  "friendsTalk": "Parler",
+  "@friendsTalk": {},
+  "offlineModeTitle": "Mode hors ligne",
+  "@offlineModeTitle": {},
+  "offlineModeSubtitle": "MIMO n'utilise rien en ligne : heure, minuteurs, concentration, prière, jeux, visages et amis marchent toujours.",
+  "@offlineModeSubtitle": {},
+  "offlineModeBanner": "Mode hors ligne : seulement ce qui marche sur le téléphone.",
+  "@offlineModeBanner": {},
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "friendChip": "{name} est là",
+  "@friendChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

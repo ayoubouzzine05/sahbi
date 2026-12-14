@@ -4,6 +4,9 @@
     <!-- Network: backend proxy (AI, search, weather, cloud voice). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Step 6: two MIMOs find each other on the same Wi-Fi (UDP broadcast). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- Microphone: talking to MIMO and the offline "MIMO" wake word (only
          while the mic toggle is ON). Requested at runtime after a rationale. -->

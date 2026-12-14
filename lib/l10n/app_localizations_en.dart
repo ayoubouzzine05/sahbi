@@ -1201,4 +1201,63 @@ class L10nEn extends L10n {
 
   @override
   String get relationNone => '—';
+
+  @override
+  String get secTogether => 'Together';
+
+  @override
+  String get focusTitle => 'Focus with MIMO';
+
+  @override
+  String get focusSubtitle =>
+      'Say \"nrkkzo\" or \"pomodoro\": MIMO stays quiet while you work and tells you when to rest.';
+
+  @override
+  String get focusWorkLabel => 'Work';
+
+  @override
+  String get focusBreakLabel => 'Break';
+
+  @override
+  String get focusChipWork => 'Focus';
+
+  @override
+  String get focusChipBreak => 'Break';
+
+  @override
+  String get friendsTitle => 'MIMO friends';
+
+  @override
+  String get friendsSubtitle =>
+      'Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot\'s name is shared.';
+
+  @override
+  String get friendsNone =>
+      'No MIMO nearby yet. Open the app on the other phone, on the same Wi-Fi.';
+
+  @override
+  String get friendsNoNetwork => 'No Wi-Fi network: friends cannot be found.';
+
+  @override
+  String get friendsTalk => 'Talk';
+
+  @override
+  String get offlineModeTitle => 'Offline mode';
+
+  @override
+  String get offlineModeSubtitle =>
+      'MIMO uses nothing online: time, timers, focus, prayer, games, faces and friends still work.';
+
+  @override
+  String get offlineModeBanner => 'Offline mode: only what works on the phone.';
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String friendChip(String name) {
+    return '$name is here';
+  }
 }

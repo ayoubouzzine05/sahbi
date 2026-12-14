@@ -54,6 +54,7 @@ Future<void> pumpApp(
           (ref) => ConnectivityMonitor(ref.read(backendClientProvider)),
         ),
         deviceSttProvider.overrideWithValue(f.FakeStt('device')),
+        friendTransportProvider.overrideWithValue(f.SilentFriendTransport()),
         cloudSttProvider.overrideWithValue(f.FakeStt('cloud')),
         deviceTtsProvider.overrideWithValue(f.FakeTts('device')),
         cloudTtsProvider.overrideWithValue(f.FakeTts('cloud')),

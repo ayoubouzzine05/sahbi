@@ -2318,6 +2318,108 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'—'**
   String get relationNone;
+
+  /// No description provided for @secTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Together'**
+  String get secTogether;
+
+  /// No description provided for @focusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus with MIMO'**
+  String get focusTitle;
+
+  /// No description provided for @focusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say \"nrkkzo\" or \"pomodoro\": MIMO stays quiet while you work and tells you when to rest.'**
+  String get focusSubtitle;
+
+  /// No description provided for @focusWorkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get focusWorkLabel;
+
+  /// No description provided for @focusBreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get focusBreakLabel;
+
+  /// No description provided for @focusChipWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get focusChipWork;
+
+  /// No description provided for @focusChipBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get focusChipBreak;
+
+  /// No description provided for @friendsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MIMO friends'**
+  String get friendsTitle;
+
+  /// No description provided for @friendsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot\'s name is shared.'**
+  String get friendsSubtitle;
+
+  /// No description provided for @friendsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No MIMO nearby yet. Open the app on the other phone, on the same Wi-Fi.'**
+  String get friendsNone;
+
+  /// No description provided for @friendsNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No Wi-Fi network: friends cannot be found.'**
+  String get friendsNoNetwork;
+
+  /// No description provided for @friendsTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk'**
+  String get friendsTalk;
+
+  /// No description provided for @offlineModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode'**
+  String get offlineModeTitle;
+
+  /// No description provided for @offlineModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MIMO uses nothing online: time, timers, focus, prayer, games, faces and friends still work.'**
+  String get offlineModeSubtitle;
+
+  /// No description provided for @offlineModeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode: only what works on the phone.'**
+  String get offlineModeBanner;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesShort(int minutes);
+
+  /// No description provided for @friendChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is here'**
+  String friendChip(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

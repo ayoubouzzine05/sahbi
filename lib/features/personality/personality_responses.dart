@@ -288,6 +288,24 @@ class PersonalityResponses {
       emotion: Emotion.sad,
       intensity: 0.4,
     ),
+    Line(
+      darijaAr: 'المخ ديال الأنترنيت ما خدامش دابا، ولكن مازال نقدر نقول ليك الساعة، نحط مينوتير، نركزو مع بعض، ولا نلعبو حجيتك ماجيتك.',
+      darijaLatin: 'Lmokh dyal internet ma khddamch daba, walakin mazal n9der ngoul lik sa3a, n7ett minuteur, nrkkzo m3a ba3d, wla nl3bo 7ajitek majitek.',
+      msa: 'عقلي على الإنترنت غير متاح الآن، لكن ما زلت أستطيع إخبارك بالوقت، ضبط مؤقت، جلسة تركيز، أو لعب الألغاز.',
+      fr: 'Mon cerveau en ligne ne répond pas, mais je peux encore donner l’heure, lancer un minuteur, une session de concentration ou une devinette.',
+      en: 'My online brain is down, but I can still tell the time, set a timer, run a focus session or play riddles.',
+      emotion: Emotion.sad,
+      intensity: 0.4,
+    ),
+    Line(
+      darijaAr: 'ما كاينش الأنترنيت، داكشي علاش ما فهمتش مزيان. سولني على الساعة، الصلاة، ولا قول ليا "نلعبو" ولا "نكتة".',
+      darijaLatin: 'Ma kaynch internet, dakchi 3lach ma fhemtch mzyan. Swlni 3la sa3a, sla, wla goul lia "nl3bo" wla "nokta".',
+      msa: 'لا يوجد إنترنت، لذلك لم أفهم جيدا. اسألني عن الوقت أو الصلاة، أو قل "نلعب" أو "نكتة".',
+      fr: 'Pas d’internet, donc je n’ai pas bien compris. Demande-moi l’heure, la prière, ou dis « on joue » ou « une blague ».',
+      en: 'No internet, so I did not quite get that. Ask me the time, prayer times, or say “let’s play” or “a joke”.',
+      emotion: Emotion.curious,
+      intensity: 0.4,
+    ),
   ];
 
   Line idleQuip() => pick(_idle);

@@ -55,16 +55,40 @@ class ConnectivityMonitor extends ValueNotifier<NetState> {
   /// Delay of the quick re-check after a single failed health check.
   Duration retryAfter = const Duration(seconds: 5);
 
+  bool _forcedOffline = false;
+
+  /// Offline mode (settings): everything sees "no internet" and no health
+  /// check leaves the phone, until it is switched off again.
+  bool get forcedOffline => _forcedOffline;
+  set forcedOffline(bool v) {
+    if (v == _forcedOffline) return;
+    _forcedOffline = v;
+    notifyListeners();
+    if (!v) unawaited(check());
+  }
+
+  static const _offlineState = NetState(
+    hasNetwork: false,
+    backendReachable: false,
+    lastError: BackendErrorCode.noInternet,
+  );
+
+  @override
+  NetState get value => _forcedOffline ? _offlineState : super.value;
+
+  /// The measured state (the forced offline state hides it).
+  NetState get _real => super.value;
+
   void start() {
     final c = _connectivity ?? Connectivity();
     _sub = c.onConnectivityChanged.listen((r) {
       final has = r.any((x) => x != ConnectivityResult.none);
       value = NetState(
         hasNetwork: has,
-        backendReachable: has ? value.backendReachable : false,
-        health: value.health,
-        lastError: has ? value.lastError : BackendErrorCode.noInternet,
-        lastCheck: value.lastCheck,
+        backendReachable: has ? _real.backendReachable : false,
+        health: _real.health,
+        lastError: has ? _real.lastError : BackendErrorCode.noInternet,
+        lastCheck: _real.lastCheck,
       );
       check();
     });
@@ -73,9 +97,9 @@ class ConnectivityMonitor extends ValueNotifier<NetState> {
         .then((r) {
           value = NetState(
             hasNetwork: r.any((x) => x != ConnectivityResult.none),
-            backendReachable: value.backendReachable,
-            health: value.health,
-            lastCheck: value.lastCheck,
+            backendReachable: _real.backendReachable,
+            health: _real.health,
+            lastCheck: _real.lastCheck,
           );
           check();
         })
@@ -94,15 +118,16 @@ class ConnectivityMonitor extends ValueNotifier<NetState> {
   Future<void> wake({Duration timeout = const Duration(seconds: 90)}) async {
     final running = _inflight;
     if (running != null) await running;
-    if (value.backendReachable == true || !value.hasNetwork) return;
+    if (_real.backendReachable == true || !_real.hasNetwork) return;
     await check(timeout: timeout);
   }
 
   Future<void> _check(Duration timeout) async {
+    if (_forcedOffline) return;
     try {
       if (!_client.hasBaseUrl) {
         value = NetState(
-          hasNetwork: value.hasNetwork,
+          hasNetwork: _real.hasNetwork,
           backendReachable: null,
           lastError: BackendErrorCode.notConfigured,
           lastCheck: DateTime.now(),
@@ -127,13 +152,13 @@ class ConnectivityMonitor extends ValueNotifier<NetState> {
   /// health, so the voice and the face do not flip); a quick re-check
   /// follows, and a second failure in a row marks it unreachable.
   void _failed(BackendErrorCode code) {
-    final streak = value.failStreak + 1;
+    final streak = _real.failStreak + 1;
     final tolerate =
-        value.backendReachable == true && streak < 2 && value.hasNetwork;
+        _real.backendReachable == true && streak < 2 && _real.hasNetwork;
     value = NetState(
-      hasNetwork: value.hasNetwork,
+      hasNetwork: _real.hasNetwork,
       backendReachable: tolerate ? true : false,
-      health: tolerate ? value.health : null,
+      health: tolerate ? _real.health : null,
       lastError: code,
       lastCheck: DateTime.now(),
       failStreak: streak,

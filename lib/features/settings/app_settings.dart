@@ -70,6 +70,10 @@ class AppSettings {
     this.diaryEnabled = true,
     this.diaryPhotos = false,
     this.dreams = true,
+    this.focusMinutes = 25,
+    this.breakMinutes = 5,
+    this.friendsEnabled = true,
+    this.offlineMode = false,
   });
 
   final String uiLocale; // ar | fr | en
@@ -190,6 +194,17 @@ class AppSettings {
   /// Step 5: MIMO dreams at night and tells it in the morning.
   final bool dreams;
 
+  /// Step 6: focus (pomodoro) work and break lengths, in minutes.
+  final int focusMinutes;
+  final int breakMinutes;
+
+  /// Step 6: talk to other MIMOs on the same Wi-Fi / hotspot (only the
+  /// robot name and script numbers are sent, never conversations).
+  final bool friendsEnabled;
+
+  /// Step 6: work without internet on purpose (no AI, no cloud voice).
+  final bool offlineMode;
+
   /// The eyes look around by themselves.
   bool get eyesAutoOn => robotEyes && !calmMode;
 
@@ -266,6 +281,10 @@ class AppSettings {
     bool? diaryEnabled,
     bool? diaryPhotos,
     bool? dreams,
+    int? focusMinutes,
+    int? breakMinutes,
+    bool? friendsEnabled,
+    bool? offlineMode,
     bool? cameraRationaleSeen,
     bool? keepScreenOn,
     bool clearDeviceVoice = false,
@@ -326,6 +345,10 @@ class AppSettings {
       diaryEnabled: diaryEnabled ?? this.diaryEnabled,
       diaryPhotos: diaryPhotos ?? this.diaryPhotos,
       dreams: dreams ?? this.dreams,
+      focusMinutes: focusMinutes ?? this.focusMinutes,
+      breakMinutes: breakMinutes ?? this.breakMinutes,
+      friendsEnabled: friendsEnabled ?? this.friendsEnabled,
+      offlineMode: offlineMode ?? this.offlineMode,
       cameraRationaleSeen: cameraRationaleSeen ?? this.cameraRationaleSeen,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     );
@@ -383,6 +406,10 @@ class AppSettings {
     'diaryEnabled': diaryEnabled,
     'diaryPhotos': diaryPhotos,
     'dreams': dreams,
+    'focusMinutes': focusMinutes,
+    'breakMinutes': breakMinutes,
+    'friendsEnabled': friendsEnabled,
+    'offlineMode': offlineMode,
   };
 
   /// Trims, collapses whitespace, drops control/markup characters, caps length.
@@ -468,6 +495,10 @@ class AppSettings {
       diaryEnabled: pick('diaryEnabled', d.diaryEnabled),
       diaryPhotos: pick('diaryPhotos', d.diaryPhotos),
       dreams: pick('dreams', d.dreams),
+      focusMinutes: pick('focusMinutes', d.focusMinutes).clamp(5, 90),
+      breakMinutes: pick('breakMinutes', d.breakMinutes).clamp(1, 30),
+      friendsEnabled: pick('friendsEnabled', d.friendsEnabled),
+      offlineMode: pick('offlineMode', d.offlineMode),
     );
   }
 

@@ -372,5 +372,51 @@
   "dreamsSubtitle": "ميمو كيحلم فالليل وكيعاود ليك الحلم فالصباح.",
   "diaryDeleteDay": "مسح هاد النهار",
   "diaryToday": "اليوم",
-  "relationNone": "—"
+  "relationNone": "—",
+  "secTogether": "مع بعض",
+  "@secTogether": {},
+  "focusTitle": "نركزو مع بعض",
+  "@focusTitle": {},
+  "focusSubtitle": "قول \"نركزو\" ولا \"بومودورو\": ميمو كيسكت وانت خدام وكيقول ليك فوقاش ترتاح.",
+  "@focusSubtitle": {},
+  "focusWorkLabel": "الخدمة",
+  "@focusWorkLabel": {},
+  "focusBreakLabel": "الراحة",
+  "@focusBreakLabel": {},
+  "focusChipWork": "تركيز",
+  "@focusChipWork": {},
+  "focusChipBreak": "راحة",
+  "@focusChipBreak": {},
+  "friendsTitle": "صحاب ميمو",
+  "@friendsTitle": {},
+  "friendsSubtitle": "جوج ميموات فنفس الويفي (ولا الپارطاج) كيلقاو بعضياتهم وكيهضرو. غير سمية الروبو اللي كتمشي.",
+  "@friendsSubtitle": {},
+  "friendsNone": "ما كاين حتى ميمو حداك. حل التطبيق فالتليفون لاخر، فنفس الويفي.",
+  "@friendsNone": {},
+  "friendsNoNetwork": "ما كاينش الويفي: ما نقدروش نلقاو الصحاب.",
+  "@friendsNoNetwork": {},
+  "friendsTalk": "هضر معاه",
+  "@friendsTalk": {},
+  "offlineModeTitle": "بلا أنترنيت",
+  "@offlineModeTitle": {},
+  "offlineModeSubtitle": "ميمو ما كيستعمل والو من الأنترنيت: الساعة، المينوتير، التركيز، الصلاة، اللعب، الوجوه والصحاب مازال خدامين.",
+  "@offlineModeSubtitle": {},
+  "offlineModeBanner": "وضع بلا أنترنيت: غير اللي خدام فالتليفون.",
+  "@offlineModeBanner": {},
+  "minutesShort": "{minutes} د",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "friendChip": "{name} هنا",
+  "@friendChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -9,8 +9,19 @@ import 'voice_types.dart';
 /// Android SpeechRecognizer via speech_to_text. Locales are queried at
 /// runtime; Darija (ar-MA) is only used if the device actually offers it.
 class DeviceStt implements SttProvider {
-  DeviceStt([SpeechToText? stt]) : _stt = stt ?? SpeechToText();
+  DeviceStt([SpeechToText? stt, this.preferOffline])
+    : _stt = stt ?? SpeechToText();
   final SpeechToText _stt;
+
+  /// True when there is no internet: ask Android for its on-device
+  /// recogniser (offline language pack). If that fails once (pack missing),
+  /// the normal recogniser is used again.
+  final bool Function()? preferOffline;
+  bool _onDeviceFailed = false;
+  bool _onDeviceNow = false;
+
+  /// The last session asked for the on-device recogniser (Debug).
+  bool get usedOnDevice => _onDeviceNow;
   StreamController<SttEvent>? _ctrl;
   bool _initialised = false;
   bool _available = false;
@@ -79,6 +90,7 @@ class DeviceStt implements SttProvider {
         await ctrl.close();
         return;
       }
+      _onDeviceNow = (preferOffline?.call() ?? false) && !_onDeviceFailed;
       await _stt.listen(
         onResult: (SpeechRecognitionResult r) {
           if (ctrl.isClosed) return;
@@ -109,6 +121,7 @@ class DeviceStt implements SttProvider {
           listenFor: listenFor,
           pauseFor: pauseFor,
           listenMode: ListenMode.dictation,
+          onDevice: _onDeviceNow,
         ),
       );
     }();
@@ -125,6 +138,9 @@ class DeviceStt implements SttProvider {
       'error_busy' => 'busy',
       _ => 'unknown',
     };
+    if (_onDeviceNow && code != 'no_match' && code != 'no_permission') {
+      _onDeviceFailed = true; // no offline pack: back to the normal one
+    }
     c.add(SttFailure(code, e.errorMsg));
     c.close();
   }

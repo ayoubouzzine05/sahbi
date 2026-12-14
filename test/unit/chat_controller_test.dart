@@ -20,6 +20,8 @@ import 'package:sahbi/features/personality/companion_controller.dart';
 import 'package:sahbi/features/personality/emotion.dart';
 import 'package:sahbi/features/settings/app_settings.dart';
 import 'package:sahbi/features/voice/voice_controller.dart';
+import 'package:sahbi/features/focus/focus_session.dart';
+import 'package:sahbi/features/together/together_skills.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart' as f;
@@ -65,6 +67,7 @@ void main() {
   late ChatController chat;
   late ChatController Function(MoroccoDay day) withMorocco;
   late ChatController Function(MemoryHooks h) withMemory;
+  late ChatController Function(TogetherHooks h) withTogether;
   late List<AppSettings> settingUpdates;
   // When set, the mock backend waits on this before answering (simulates a
   // slow/stuck network request).
@@ -159,6 +162,18 @@ void main() {
       log: log,
       hooks: ChatHooks(updateSettings: (u) => settings = u(settings)),
       memoryHooks: h,
+    );
+    withTogether = (h) => ChatController(
+      backend: backend,
+      settings: () => settings,
+      net: () => net,
+      voice: voice,
+      music: music,
+      memory: memory,
+      companion: CompanionController(),
+      log: log,
+      hooks: ChatHooks(updateSettings: (u) => settings = u(settings)),
+      together: h,
     );
   });
 
@@ -318,6 +333,51 @@ void main() {
       final state = (lastBody()['client'] as Map)['app_state'] as String;
       expect(state, contains('sees now: Ayoub'));
       expect(state.length, lessThanOrEqualTo(600));
+    });
+    test('step 6: focus, friends and sums answer on the phone', () async {
+      final focus = FocusSession();
+      addTearDown(focus.dispose);
+      var interrupted = 0;
+      var chatted = 0;
+      final skills = TogetherSkills(
+        focus: focus,
+        friends: () => null,
+        focusMinutes: () => 25,
+        breakMinutes: () => 5,
+        friendsEnabled: () => false,
+        timersRunning: () => false,
+      );
+      final c = withTogether(
+        TogetherHooks(
+          handle: (t) {
+            final r = skills.handle(t);
+            if (r != null && r.line == null) chatted++;
+            return r;
+          },
+          onUserText: () => interrupted++,
+        ),
+      );
+      await c.send('yallah nrkkzo');
+      expect(calls, isEmpty);
+      expect(focus.active, isTrue);
+      expect(c.messages.last.kind, ChatKind.command);
+      expect(tts.spoken, isNotEmpty);
+      await c.send('ch7al 7 f 8');
+      expect(c.messages.last.text, contains('56'));
+      expect(tts.spoken.last, contains('ضرب'));
+      await c.send('dir 7ajitek m3a sa7bek');
+      expect(
+        c.messages.last.text,
+        TogetherSkills.friendsOff.display('darija'),
+        reason: 'not a riddle game with the user',
+      );
+      await c.send('w9ef tterkiz');
+      expect(focus.active, isFalse);
+      expect(calls, isEmpty);
+      expect(interrupted, 4);
+      expect(chatted, 0);
+      await c.send('3awd lia chi 7ikaya');
+      expect(calls, isNotEmpty, reason: 'the rest goes to the AI');
     });
     test(
       'step 5: without memory hooks a dream question goes to the AI',

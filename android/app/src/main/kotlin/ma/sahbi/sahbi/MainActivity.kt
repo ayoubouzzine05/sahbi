@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaRouter2
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -125,6 +126,7 @@ class MainActivity : AudioServiceActivity() {
                         result.success(mediaVolume())
                     }
                 }
+                "multicastLock" -> result.success(multicastLock(call.argument<Boolean>("on") == true))
                 "setMediaVolume" -> {
                     val level = (call.argument<Double>("level") ?: 0.5).coerceIn(0.0, 1.0)
                     if (audioManager.isVolumeFixed) {
@@ -375,6 +377,29 @@ class MainActivity : AudioServiceActivity() {
         true
     } catch (_: Exception) {
         false
+    }
+
+    private var mcLock: WifiManager.MulticastLock? = null
+
+    /** Step 6: lets broadcast packets from the other MIMO reach the app. */
+    private fun multicastLock(on: Boolean): Boolean {
+        return try {
+            if (on) {
+                if (mcLock?.isHeld != true) {
+                    val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+                    mcLock = wifi.createMulticastLock("mimo-friends").apply {
+                        setReferenceCounted(false)
+                        acquire()
+                    }
+                }
+            } else {
+                mcLock?.let { if (it.isHeld) it.release() }
+                mcLock = null
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun mediaVolume(): Double? {

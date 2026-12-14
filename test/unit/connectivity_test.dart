@@ -48,6 +48,25 @@ void main() {
     expect(calls, 2);
   });
 
+  test('offline mode hides the network and makes no request', () async {
+    up = true;
+    final m = monitor();
+    await m.check();
+    expect(m.value.online, isTrue);
+    var notified = 0;
+    m.addListener(() => notified++);
+    m.forcedOffline = true;
+    expect(notified, 1);
+    expect(m.value.hasNetwork, isFalse);
+    expect(m.value.online, isFalse);
+    await m.check();
+    expect(calls, 1, reason: 'no health check leaves the phone');
+    m.forcedOffline = false;
+    await Future<void>.delayed(Duration.zero);
+    await m.check();
+    expect(m.value.online, isTrue);
+  });
+
   test('wake() does nothing when the server is already reachable', () async {
     up = true;
     final m = monitor();

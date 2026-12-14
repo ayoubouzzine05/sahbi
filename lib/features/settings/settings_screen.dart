@@ -348,6 +348,80 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
 
+            // ---- Together (step 6): focus sessions + MIMO friends
+            _section(l.secTogether),
+            ZelligeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.timer_outlined),
+                    title: Text(l.focusTitle),
+                    subtitle: Text(
+                      l.focusSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      SizedBox(width: 90, child: Text(l.focusWorkLabel)),
+                      Expanded(
+                        child: Slider(
+                          key: const Key('focus_work_slider'),
+                          value: s.focusMinutes.toDouble().clamp(5, 60),
+                          min: 5,
+                          max: 60,
+                          divisions: 11,
+                          onChanged: (v) =>
+                              _set((x) => x.copyWith(focusMinutes: v.round())),
+                        ),
+                      ),
+                      Text(
+                        l.minutesShort(s.focusMinutes),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      SizedBox(width: 90, child: Text(l.focusBreakLabel)),
+                      Expanded(
+                        child: Slider(
+                          key: const Key('focus_break_slider'),
+                          value: s.breakMinutes.toDouble().clamp(1, 20),
+                          min: 1,
+                          max: 20,
+                          divisions: 19,
+                          onChanged: (v) =>
+                              _set((x) => x.copyWith(breakMinutes: v.round())),
+                        ),
+                      ),
+                      Text(
+                        l.minutesShort(s.breakMinutes),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  SwitchListTile(
+                    key: const Key('friends_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.diversity_1_outlined),
+                    title: Text(l.friendsTitle),
+                    subtitle: Text(
+                      l.friendsSubtitle,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: s.friendsEnabled,
+                    onChanged: (v) =>
+                        _set((x) => x.copyWith(friendsEnabled: v)),
+                  ),
+                  if (s.friendsEnabled) const _FriendsNearby(),
+                ],
+              ),
+            ),
+
             // ---- Language
             _section(l.secLanguage),
             ZelligeCard(
@@ -669,12 +743,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      net.online
+                      s.offlineMode
+                          ? l.offlineModeBanner
+                          : net.online
                           ? l.online
                           : (net.hasNetwork ? l.networkOnly : l.offline),
                     ),
                   ),
                 ],
+              ),
+            ),
+            ZelligeCard(
+              child: SwitchListTile(
+                key: const Key('offline_mode_switch'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.airplanemode_active_rounded),
+                title: Text(l.offlineModeTitle),
+                subtitle: Text(
+                  l.offlineModeSubtitle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: s.offlineMode,
+                onChanged: (v) => _set((x) => x.copyWith(offlineMode: v)),
               ),
             ),
 
@@ -1029,6 +1119,53 @@ class WakeModelTile extends ConsumerWidget {
               color: SahbiColors.textSecondary,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The MIMOs found on the same Wi-Fi (settings, step 6).
+class _FriendsNearby extends ConsumerWidget {
+  const _FriendsNearby();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final link = ref.watch(friendLinkProvider);
+    final f = link.friends;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!link.running)
+            Text(
+              l.friendsNoNetwork,
+              style: const TextStyle(fontSize: 12, color: SahbiColors.amber),
+            )
+          else if (f.isEmpty)
+            Text(
+              l.friendsNone,
+              style: const TextStyle(
+                fontSize: 12,
+                color: SahbiColors.textSecondary,
+              ),
+            )
+          else
+            for (final p in f)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.smart_toy_outlined),
+                title: Text(p.name),
+                trailing: TextButton(
+                  onPressed: link.talking
+                      ? null
+                      : () => link.chat(peerId: p.id),
+                  child: Text(l.friendsTalk),
+                ),
+              ),
         ],
       ),
     );

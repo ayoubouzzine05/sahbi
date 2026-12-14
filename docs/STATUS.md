@@ -455,3 +455,31 @@ Tests: `test/unit/morocco_test.dart` (42), new chat tests; backend
 - The AI gets a short app-state note (who is here, today in numbers, last dream).
 - Android: `noCompress "tflite"`, R8 rules for TensorFlow Lite.
 - Tests: `test/unit/step5_memory_test.dart` (45), `chat_controller_test.dart` (+2).
+
+## v3 step 6: Together (focus, MIMO friends, offline core) (NOT VERIFIED on a phone)
+
+- **Focus / pomodoro** (`features/focus/`): "yallah nrkkzo", "pomodoro 50 d9i9a",
+  "bghit n9ra", "ch7al b9a?", "w9ef tterkiz". Work/break lengths in
+  Settings → Together (default 25/5, 4 rounds). While working MIMO keeps quiet
+  (no remarks, Morocco alarms, hums, sensor talk, friend chats); round ends are
+  announced with a sparkle / dance and written to the diary. The session
+  survives an app restart. Countdown chip on the face (long-press = stop).
+- **MIMO friends** (`features/friends/`): two phones on the same Wi-Fi (or one
+  phone's hotspot) find each other by UDP broadcast on port 47820 (also the
+  x.y.z.255 subnet broadcast, for hotspots), with a Wi-Fi multicast lock on
+  Android. No Bluetooth scan permission needed. Only the robot name, a random
+  8-hex id and script/step numbers are sent; no audio, no conversation text.
+  Each phone speaks its own lines with its own voice (6 scripts: greet,
+  riddle, joke, football, dance, tea). New friend → hello after 3 s; then a
+  chat about every 10 min if MIMO may talk by itself and is not in Calm mode.
+  "hder m3a sa7bek", "goul l sa7bek nokta", "chte7 m3a sa7bek", "fin sa7bek?".
+  The user speaking ends the chat; wake-by-name is paused while two MIMOs talk.
+- **Offline core**: an "offline mode" switch (Settings → Internet) makes
+  everything see "no internet" (no request leaves the phone); "chno t9der dir
+  bla internet?" lists what still works; sums on the phone ("ch7al 7 f 8");
+  the device recogniser asks for Android's on-device model when offline (falls
+  back if the language pack is missing).
+- Fix: Moroccan answers (prayer, Hijri…) follow the MoroccoDay clock.
+- Tests: `step6_focus_test`, `step6_friends_test` (two links over a fake
+  network), `step6_udp_test` (real UDP on one machine), `step6_intents_test`,
+  plus chat controller and connectivity cases.

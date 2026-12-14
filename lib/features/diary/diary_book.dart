@@ -19,6 +19,12 @@ abstract final class DiaryKind {
   static const football = 'football';
   static const dream = 'dream';
   static const photo = 'photo';
+
+  /// Step 6: a finished focus round (text = minutes).
+  static const focus = 'focus';
+
+  /// Step 6: a chat with another MIMO (text = its name).
+  static const friend = 'friend';
 }
 
 class DiaryEvent {
@@ -331,6 +337,19 @@ class DiaryBook extends ChangeNotifier {
       ar.add('ورّيتك ${tricks.length == 1 ? 'حركة' : 'شي حركات'} ديالي');
       la.add('wrritek ${tricks.length == 1 ? '7araka' : 'chi 7arakat'} dyali');
     }
+    final focusMin = d
+        .texts(DiaryKind.focus)
+        .fold<int>(0, (a, t) => a + (int.tryParse(t) ?? 0));
+    if (focusMin > 0) {
+      final n = _n(focusMin);
+      ar.add('خدمنا مركزين ${n.ar} د الدقايق');
+      la.add('khdmna mrkkzin ${n.latin} d d9aye9');
+    }
+    final mates = d.distinct(DiaryKind.friend);
+    if (mates.isNotEmpty) {
+      ar.add('هضرت مع صاحبي ${_join(mates.take(2).toList(), ar: true)}');
+      la.add('hdert m3a sa7bi ${_join(mates.take(2).toList(), ar: false)}');
+    }
     final foot = d.texts(DiaryKind.football);
     if (foot.isNotEmpty) {
       ar.add('وتبعنا الكورة');
@@ -374,6 +393,12 @@ class DiaryBook extends ChangeNotifier {
     if (g > 0) p.add('$g games (${d.count(DiaryKind.gameWin)} won by user)');
     final songs = d.distinct(DiaryKind.song);
     if (songs.isNotEmpty) p.add('songs: ${songs.take(2).join(', ')}');
+    final fm = d
+        .texts(DiaryKind.focus)
+        .fold<int>(0, (a, t) => a + (int.tryParse(t) ?? 0));
+    if (fm > 0) p.add('focused $fm min');
+    final mates = d.distinct(DiaryKind.friend);
+    if (mates.isNotEmpty) p.add('chatted with robot friend ${mates.first}');
     return p.isEmpty ? null : 'today so far: ${p.join(', ')}';
   }
 }

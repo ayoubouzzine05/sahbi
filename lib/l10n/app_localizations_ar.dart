@@ -1191,4 +1191,63 @@ class L10nAr extends L10n {
 
   @override
   String get relationNone => '—';
+
+  @override
+  String get secTogether => 'مع بعض';
+
+  @override
+  String get focusTitle => 'نركزو مع بعض';
+
+  @override
+  String get focusSubtitle =>
+      'قول \"نركزو\" ولا \"بومودورو\": ميمو كيسكت وانت خدام وكيقول ليك فوقاش ترتاح.';
+
+  @override
+  String get focusWorkLabel => 'الخدمة';
+
+  @override
+  String get focusBreakLabel => 'الراحة';
+
+  @override
+  String get focusChipWork => 'تركيز';
+
+  @override
+  String get focusChipBreak => 'راحة';
+
+  @override
+  String get friendsTitle => 'صحاب ميمو';
+
+  @override
+  String get friendsSubtitle =>
+      'جوج ميموات فنفس الويفي (ولا الپارطاج) كيلقاو بعضياتهم وكيهضرو. غير سمية الروبو اللي كتمشي.';
+
+  @override
+  String get friendsNone =>
+      'ما كاين حتى ميمو حداك. حل التطبيق فالتليفون لاخر، فنفس الويفي.';
+
+  @override
+  String get friendsNoNetwork => 'ما كاينش الويفي: ما نقدروش نلقاو الصحاب.';
+
+  @override
+  String get friendsTalk => 'هضر معاه';
+
+  @override
+  String get offlineModeTitle => 'بلا أنترنيت';
+
+  @override
+  String get offlineModeSubtitle =>
+      'ميمو ما كيستعمل والو من الأنترنيت: الساعة، المينوتير، التركيز، الصلاة، اللعب، الوجوه والصحاب مازال خدامين.';
+
+  @override
+  String get offlineModeBanner => 'وضع بلا أنترنيت: غير اللي خدام فالتليفون.';
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String friendChip(String name) {
+    return '$name هنا';
+  }
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:sahbi/features/friends/friend_protocol.dart';
+import 'package:sahbi/features/friends/friend_transport.dart';
 import 'package:sahbi/features/voice/voice_types.dart';
 
 /// Scriptable STT engine.
@@ -89,4 +91,22 @@ class FakeTts implements TtsProvider {
 
   @override
   Future<void> stop() async => stops++;
+}
+
+/// A network with nobody else on it (widget tests open no socket).
+class SilentFriendTransport implements FriendTransport {
+  final _ctrl = StreamController<FriendPacket>.broadcast();
+  final sent = <FriendPacket>[];
+
+  @override
+  Stream<FriendPacket> get incoming => _ctrl.stream;
+
+  @override
+  Future<bool> start() async => true;
+
+  @override
+  void send(FriendPacket p) => sent.add(p);
+
+  @override
+  Future<void> stop() async {}
 }

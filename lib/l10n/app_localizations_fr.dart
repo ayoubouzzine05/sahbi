@@ -1207,4 +1207,65 @@ class L10nFr extends L10n {
 
   @override
   String get relationNone => '—';
+
+  @override
+  String get secTogether => 'Ensemble';
+
+  @override
+  String get focusTitle => 'Concentration avec MIMO';
+
+  @override
+  String get focusSubtitle =>
+      'Dis « on se concentre » ou « pomodoro » : MIMO se tait pendant le travail et te dit quand faire une pause.';
+
+  @override
+  String get focusWorkLabel => 'Travail';
+
+  @override
+  String get focusBreakLabel => 'Pause';
+
+  @override
+  String get focusChipWork => 'Focus';
+
+  @override
+  String get focusChipBreak => 'Pause';
+
+  @override
+  String get friendsTitle => 'Amis MIMO';
+
+  @override
+  String get friendsSubtitle =>
+      'Deux MIMO sur le même Wi-Fi (ou partage de connexion) se trouvent et discutent. Seul le nom du robot est partagé.';
+
+  @override
+  String get friendsNone =>
+      'Aucun MIMO à côté. Ouvre l\'app sur l\'autre téléphone, sur le même Wi-Fi.';
+
+  @override
+  String get friendsNoNetwork =>
+      'Pas de réseau Wi-Fi : impossible de trouver des amis.';
+
+  @override
+  String get friendsTalk => 'Parler';
+
+  @override
+  String get offlineModeTitle => 'Mode hors ligne';
+
+  @override
+  String get offlineModeSubtitle =>
+      'MIMO n\'utilise rien en ligne : heure, minuteurs, concentration, prière, jeux, visages et amis marchent toujours.';
+
+  @override
+  String get offlineModeBanner =>
+      'Mode hors ligne : seulement ce qui marche sur le téléphone.';
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String friendChip(String name) {
+    return '$name est là';
+  }
 }
