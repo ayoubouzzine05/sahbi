@@ -9,7 +9,7 @@ import { promptVersion } from './brain/context.js';
 import { locateObject, LocateRequestSchema } from './brain/locate.js';
 import { reactToFrame, ReactRequestSchema } from './brain/react.js';
 import { ChatRequestSchema, formatZodError, HistoryTurnSchema } from './brain/schema.js';
-import { type Config, isLlmConfigured, isSearchConfigured, isSttConfigured, isTtsConfigured } from './config.js';
+import { type Config, isBackupConfigured, isLlmConfigured, isSearchConfigured, isSttConfigured, isTtsConfigured } from './config.js';
 import { notConfigured, ServiceError } from './errors.js';
 import type { LlmProvider } from './providers/llm/types.js';
 import type { SearchProvider } from './providers/search/types.js';
@@ -114,7 +114,7 @@ export function buildServer(deps: Deps): FastifyInstance {
       version: VERSION,
       prompt_version: promptVersion(deps.promptTemplate),
       services: {
-        llm: { configured: isLlmConfigured(config) && !!deps.llm, provider: config.llm.provider, ...(config.llm.smartModel ? { smart_model: config.llm.smartModel } : {}) },
+        llm: { configured: isLlmConfigured(config) && !!deps.llm, provider: config.llm.provider, ...(config.llm.smartModel ? { smart_model: config.llm.smartModel } : {}), backup: isBackupConfigured(config) ? { provider: 'groq', model: config.llm.backup.model, after_ms: config.llm.backup.afterMs } : null },
         search: { configured: isSearchConfigured(config) && !!deps.search, provider: config.search.provider },
         images: { configured: !!deps.images, provider: deps.images ? 'wikimedia' : 'none' },
         vision: { configured: !!deps.llm && isLlmConfigured(config) },

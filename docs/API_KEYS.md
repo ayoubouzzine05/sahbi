@@ -39,6 +39,10 @@ That one key is enough:
 
 **Render (`render.yaml`)** also works, but its sign-up asked for a card, so it is not the default.
 
+### Fast backup brain: Groq (optional)
+
+Add `GROQ_API_KEY` (free at https://console.groq.com/keys, no card) in Vercel → Settings → Environment Variables, then redeploy. Gemini stays the main brain. Groq `openai/gpt-oss-120b` (about 0.6 s, less natural Darija, so extra Darija rules are added to its prompt) answers when Gemini fails (429/5xx/timeout), or in parallel when Gemini has been silent for `GROQ_BACKUP_AFTER_MS` (default 6000; `0` = only on failure); the first good answer wins. Camera photos never go to Groq unless Gemini fails. `/v1/health` shows `services.llm.backup`; `/v1/diag/llm` times both. Free tier: 8K tokens/minute counting `max_tokens` (capped by `GROQ_MAX_TOKENS`, default 700), so about 1–2 backup replies a minute with the MIMO prompt. Groq does not train on API data.
+
 ## Production storage
 
 - **Fly.io:** `fly secrets set LLM_API_KEY=...`

@@ -1,12 +1,13 @@
 // Entrypoint for `node dist/index.js` (Docker/Render) and for Vercel's zero-config
 // Fastify support, which needs the entrypoint to import fastify itself.
 import type { FastifyInstance } from 'fastify';
-import { isLiveConfigured, isLlmConfigured, isSearchConfigured, isSttConfigured, isTtsConfigured, loadConfig } from './config.js';
+import { isBackupConfigured, isLiveConfigured, isLlmConfigured, isSearchConfigured, isSttConfigured, isTtsConfigured, loadConfig } from './config.js';
 import { createLiveToken } from './live.js';
 import { GeminiTtsProvider } from './providers/tts/gemini.js';
 import { AnthropicProvider } from './providers/llm/anthropic.js';
 import { GeminiProvider } from './providers/llm/gemini.js';
 import { OpenAiProvider } from './providers/llm/openai.js';
+import { BackupLlm, BACKUP_DARIJA_RULES } from './providers/llm/backup.js';
 import type { LlmProvider } from './providers/llm/types.js';
 import { BraveSearchProvider } from './providers/search/brave.js';
 import { WikimediaImages } from './providers/images/wikimedia.js';
@@ -37,6 +38,20 @@ if (isLlmConfigured(config)) {
         : new OpenAiProvider({ ...opts, reasoningEffort });
 }
 
+// Fast backup brain (Groq) when GROQ_API_KEY is set. With no main brain it
+// becomes the only brain.
+const backupLlm = isBackupConfigured(config)
+  ? new OpenAiProvider({
+      apiKey: config.llm.backup.apiKey,
+      model: config.llm.backup.model,
+      baseUrl: config.llm.backup.baseUrl,
+      timeoutMs: config.llm.backup.timeoutMs,
+      reasoningEffort: config.llm.backup.reasoningEffort || undefined,
+    })
+  : null;
+const mainLlm = llm;
+if (backupLlm) llm = mainLlm ? new BackupLlm(mainLlm, backupLlm, { backupAfterMs: config.llm.backup.afterMs, maxTokens: config.llm.backup.maxTokens }) : backupLlm;
+
 const geminiKey = config.llm.provider === 'gemini' && config.llm.apiKey ? config.llm.apiKey : '';
 const search = !isSearchConfigured(config)
   ? null
@@ -52,6 +67,23 @@ const youtube = new YoutubeFinder({
   gemini: geminiKey ? { apiKey: geminiKey, baseUrl: config.llm.baseUrl, models: [config.llm.model, ...config.llm.fallbackModels] } : undefined,
 });
 
+/** Times the backup brain like GeminiProvider.probe (no user content without a sample). */
+async function probeBackup(p: LlmProvider, model: string, sample?: { system: string; text: string }) {
+  const t0 = Date.now();
+  try {
+    const res = await p.complete({
+      system: sample ? sample.system + BACKUP_DARIJA_RULES : 'Reply with the single word: ok',
+      messages: [{ role: 'user', content: [{ type: 'text', text: sample ? sample.text : 'ok?' }] }],
+      tools: [],
+      maxTokens: sample ? 600 : 50,
+    });
+    const text = res.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('').trim();
+    return { model: `groq:${model}`, status: 200, ms: Date.now() - t0, ...(sample ? { text } : {}) };
+  } catch (err) {
+    return { model: `groq:${model}`, status: 'error', ms: Date.now() - t0, detail: err instanceof Error ? err.message.slice(0, 120) : 'error' };
+  }
+}
+
 const app: FastifyInstance = buildServer({
   config,
   llm,
@@ -59,7 +91,13 @@ const app: FastifyInstance = buildServer({
   youtube: youtube.mode === 'none' ? null : (q: string) => youtube.findWithStats(q),
   youtubeMode: youtube.mode,
   images: (q: string) => wikimedia.search(q),
-  diag: llm instanceof GeminiProvider ? (sample) => (llm as GeminiProvider).probe(sample) : null,
+  diag:
+    mainLlm instanceof GeminiProvider || backupLlm
+      ? async (sample) => [
+          ...(mainLlm instanceof GeminiProvider ? await mainLlm.probe(sample) : []),
+          ...(backupLlm ? [await probeBackup(backupLlm, config.llm.backup.model, sample)] : []),
+        ]
+      : null,
   stt: isSttConfigured(config)
     ? config.stt.provider === 'azure'
       ? new AzureSttProvider(config.stt.azureKey, config.stt.azureRegion)

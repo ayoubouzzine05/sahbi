@@ -30,6 +30,11 @@ export interface Config {
     maxOutputTokens: number;
     /** Optional OpenAI-style reasoning_effort (e.g. 'low'); sent only when set. */
     reasoningEffort: string;
+    /**
+     * Fast backup brain (Groq, OpenAI-compatible): answers when the main model
+     * fails, or in parallel when it is silent for `afterMs`. Off without GROQ_API_KEY.
+     */
+    backup: { apiKey: string; model: string; baseUrl: string; afterMs: number; timeoutMs: number; reasoningEffort: string; maxTokens: number };
   };
   search: { provider: 'brave' | 'gemini' | 'free' | 'none'; apiKey: string; geminiModels: string[]; youtubeApiKey: string; pipedInstances: string[] };
   stt: { provider: 'azure' | 'openai' | 'gemini' | 'none'; azureKey: string; azureRegion: string; openaiKey: string; openaiModel: string; geminiModels: string[] };
@@ -77,6 +82,21 @@ export const GEMINI_PRESET = {
   // 2.5 models are 'no longer available to new users' (Google 404, 2026-11-19); 3.x is tried after them.
   searchModels: ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'],
   maxOutputTokens: 4096, // thinking tokens count towards output
+} as const;
+
+/**
+ * Groq as a fast backup brain (free tier: 30 requests/min, 1,000/day, 200K tokens/day).
+ * Probe 2026-11-16 with the MIMO prompt: gpt-oss-120b 0.5–0.7 s for a full answer
+ * with decent Darija (some fus7a); gpt-oss-20b / qwen3.8-27b / allam-2-7b faster
+ * but much weaker Darija. Gemini 4 Hydrogen stays the main brain (3–4 s, best Darija).
+ */
+export const GROQ_PRESET = {
+  baseUrl: 'https://api.groq.com/openai',
+  model: 'openai/gpt-oss-120b',
+  afterMs: 6000,
+  maxTokens: 700, // free tier: 8K tokens/min incl. max_tokens
+  timeoutMs: 15000,
+  reasoningEffort: 'low',
 } as const;
 
 /**
@@ -134,6 +154,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       smartHedgeMs: gemini ? int(env, 'LLM_SMART_HEDGE_MS', GEMINI_PRESET.smartHedgeMs) : 0,
       maxOutputTokens: int(env, 'LLM_MAX_OUTPUT_TOKENS', gemini ? GEMINI_PRESET.maxOutputTokens : 800),
       reasoningEffort: str(env, 'LLM_REASONING_EFFORT', gemini ? GEMINI_PRESET.reasoningEffort : ''),
+      backup: {
+        apiKey: str(env, 'GROQ_API_KEY'),
+        model: str(env, 'GROQ_MODEL', GROQ_PRESET.model),
+        baseUrl: str(env, 'GROQ_BASE_URL', GROQ_PRESET.baseUrl),
+        // 0 = only when the main model fails.
+        afterMs: str(env, 'GROQ_BACKUP_AFTER_MS') === '0' ? 0 : int(env, 'GROQ_BACKUP_AFTER_MS', GROQ_PRESET.afterMs),
+        maxTokens: int(env, 'GROQ_MAX_TOKENS', GROQ_PRESET.maxTokens),
+        timeoutMs: int(env, 'GROQ_TIMEOUT_MS', GROQ_PRESET.timeoutMs),
+        reasoningEffort: str(env, 'GROQ_REASONING_EFFORT', GROQ_PRESET.reasoningEffort),
+      },
     },
     search: {
       // Default: Brave when its key exists, else free Wikipedia + GDELT (no key). 'gemini' = Google Search grounding (not free for new accounts).
@@ -186,6 +216,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   };
 }
 
+export function isBackupConfigured(c: Config): boolean {
+  return c.llm.backup.apiKey !== '' && c.llm.backup.model !== '';
+}
 export function isLlmConfigured(c: Config): boolean {
   return c.llm.provider !== 'none' && c.llm.apiKey !== '' && c.llm.model !== '';
 }

@@ -53,6 +53,29 @@ export function isOfficialOpenAi(baseUrl: string): boolean {
   }
 }
 
+/**
+ * Groq rejects a reply whose tool name is not in `tools` (gpt-oss sometimes
+ * calls its answer "json" or "assistant") with 400 `tool_use_failed`, but it
+ * returns the generation. When those arguments carry a reply (`display_text`)
+ * they are handed back as the reply tool instead of losing a good answer.
+ */
+export async function recoverFailedToolCall(res: Response, req: LlmRequest): Promise<LlmResponse | null> {
+  try {
+    const body = (await res.json()) as { error?: { code?: string; failed_generation?: string } };
+    if (body.error?.code !== 'tool_use_failed' || !body.error.failed_generation) return null;
+    const gen = JSON.parse(body.error.failed_generation) as { name?: string; arguments?: unknown };
+    const args = (typeof gen.arguments === 'string' ? JSON.parse(gen.arguments) : gen.arguments) as Record<string, unknown> | undefined;
+    if (!args || typeof args !== 'object') return null;
+    const known = req.tools.find((t) => t.name === gen.name);
+    const reply = req.tools.find((t) => (t.input_schema as { required?: string[] }).required?.includes('display_text'));
+    const tool = known ?? (typeof args.display_text === 'string' ? reply : undefined);
+    if (!tool) return null;
+    return { content: [{ type: 'tool_use', id: `fix_${Date.now().toString(36)}`, name: tool.name, input: args }], stopReason: 'tool_use' };
+  } catch {
+    return null;
+  }
+}
+
 /** OpenAI Chat Completions adapter (also works with compatible gateways via LLM_BASE_URL). */
 export class OpenAiProvider implements LlmProvider {
   readonly name = 'openai';
@@ -79,6 +102,10 @@ export class OpenAiProvider implements LlmProvider {
       { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${this.opts.apiKey}` }, body: JSON.stringify(body) },
       { timeoutMs: this.opts.timeoutMs },
     );
+    if (res.status === 400) {
+      const recovered = await recoverFailedToolCall(res.clone(), req);
+      if (recovered) return recovered;
+    }
     await expectOk(res, 'LLM');
     const json = (await res.json()) as {
       choices?: Array<{ finish_reason?: string; message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>;
