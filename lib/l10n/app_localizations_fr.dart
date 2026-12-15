@@ -1235,7 +1235,7 @@ class L10nFr extends L10n {
 
   @override
   String get friendsSubtitle =>
-      'Deux MIMO sur le même Wi-Fi (ou partage de connexion) se trouvent et discutent. Seul le nom du robot est partagé.';
+      'Deux MIMO qui se voient (caméra) se parlent vraiment avec le micro. Sur le même Wi-Fi ils se trouvent aussi. Seul le nom du robot est partagé.';
 
   @override
   String get friendsNone =>
@@ -1267,5 +1267,17 @@ class L10nFr extends L10n {
   @override
   String friendChip(String name) {
     return '$name est là';
+  }
+
+  @override
+  String get meetChip => 'Je parle avec un autre MIMO';
+
+  @override
+  String get friendsNothingReceived =>
+      'Rien reçu d\'un autre téléphone. Le routeur bloque peut-être : essaie le partage de connexion d\'un téléphone, ou mets les deux MIMO face à face (caméra).';
+
+  @override
+  String friendsNetInfo(String info, int sent, int received) {
+    return 'Wi-Fi : $info · envoyés $sent · reçus $received';
   }
 }

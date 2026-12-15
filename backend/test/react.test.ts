@@ -9,6 +9,12 @@ describe('vision react', () => {
     expect(r).toMatchObject({ react: true, reaction: 'scared', subject_en: 'spider', emotion: 'surprised', intensity: 0.7 });
   });
 
+  it('another robot is a robot_friend reaction', () => {
+    const r = parseReact('{"react": true, "reaction": "robot_friend", "subject_en": "robot face on phone", "display_text": "Wa3! Robot b7ali!"}');
+    expect(r).toMatchObject({ react: true, reaction: 'robot_friend', emotion: 'happy' });
+    expect(reactSystem(ReactRequestSchema.parse({ image: img }))).toContain('robot_friend');
+  });
+
   it('scared never shows an angry face', () => {
     expect(parseReact('{"react": true, "reaction": "scared", "display_text": "aaa!", "emotion": "angry"}').emotion).toBe('surprised');
   });

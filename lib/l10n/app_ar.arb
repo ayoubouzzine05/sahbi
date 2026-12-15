@@ -389,7 +389,7 @@
   "@focusChipBreak": {},
   "friendsTitle": "صحاب ميمو",
   "@friendsTitle": {},
-  "friendsSubtitle": "جوج ميموات فنفس الويفي (ولا الپارطاج) كيلقاو بعضياتهم وكيهضرو. غير سمية الروبو اللي كتمشي.",
+  "friendsSubtitle": "جوج ميموات ملي كيشوفو بعضياتهم بالكاميرا كيهضرو بصح بالميكرو. وفنفس الويفي كيلقاو بعضياتهم تاني. غير سمية الروبو اللي كتمشي.",
   "@friendsSubtitle": {},
   "friendsNone": "ما كاين حتى ميمو حداك. حل التطبيق فالتليفون لاخر، فنفس الويفي.",
   "@friendsNone": {},
@@ -416,6 +416,24 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "meetChip": "كنهضر مع ميمو آخر",
+  "@meetChip": {},
+  "friendsNothingReceived": "ما وصل حتى ميساج من تليفون آخر. يمكن الروتور كيبلوكي: جرب الپارطاج ديال واحد من التليفونات، ولا غير حط جوج ميموات قدام بعضياتهم (الكاميرا).",
+  "@friendsNothingReceived": {},
+  "friendsNetInfo": "الويفي: {info} · صيفط {sent} · وصل {received}",
+  "@friendsNetInfo": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      },
+      "sent": {
+        "type": "int"
+      },
+      "received": {
+        "type": "int"
       }
     }
   }

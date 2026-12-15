@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/providers.dart';
 import '../focus/focus_session.dart';
+import '../timers/timer_service.dart';
 import '../../core/robot_body.dart' show TouchKind;
 import '../../core/theme.dart';
 import '../../core/ui_helpers.dart';
@@ -714,7 +715,9 @@ class _TogetherChips extends ConsumerWidget {
     );
     final link = friendsOn ? ref.watch(friendLinkProvider) : null;
     final friends = link?.friends ?? const [];
-    if (!focus.active && friends.isEmpty) return const SizedBox.shrink();
+    final meet = friendsOn ? ref.watch(robotMeetProvider) : null;
+    final meeting = meet?.active ?? false;
+    final timers = ref.read(chatControllerProvider).timers;
     String two(int n) => n.toString().padLeft(2, '0');
     final left = focus.left;
     final work = focus.phase == FocusPhase.work;
@@ -726,6 +729,34 @@ class _TogetherChips extends ConsumerWidget {
         runSpacing: 6,
         alignment: WrapAlignment.center,
         children: [
+          _TimerChips(timers: timers),
+          if (meeting)
+            Container(
+              key: const Key('meet_chip'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: SahbiColors.turquoise.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.record_voice_over_rounded,
+                    size: 16,
+                    color: SahbiColors.turquoise,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.meetChip,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: SahbiColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (focus.active)
             GestureDetector(
               key: const Key('focus_chip'),
@@ -799,6 +830,128 @@ class _TogetherChips extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Kitchen timers counting down on the face ("⏱ 04:59"). Tap = cancel.
+class _TimerChips extends StatefulWidget {
+  const _TimerChips({required this.timers});
+  final TimerService timers;
+
+  @override
+  State<_TimerChips> createState() => _TimerChipsState();
+}
+
+class _TimerChipsState extends State<_TimerChips> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.timers.addListener(_changed);
+    _changed();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TimerChips old) {
+    super.didUpdateWidget(old);
+    if (old.timers != widget.timers) {
+      old.timers.removeListener(_changed);
+      widget.timers.addListener(_changed);
+      _changed();
+    }
+  }
+
+  void _changed() {
+    final any = widget.timers.timers.isNotEmpty;
+    if (any && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!any) {
+      _tick?.cancel();
+      _tick = null;
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.timers.removeListener(_changed);
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  static String _fmt(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    final s = d.inSeconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.timers.timers;
+    if (list.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final t in list)
+          GestureDetector(
+            key: ValueKey('timer_chip_${t.id}'),
+            onTap: () => widget.timers.cancel(t.id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: SahbiColors.amber.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: SahbiColors.amber.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      value: t.duration.inMilliseconds == 0
+                          ? 0
+                          : (1 -
+                                    t.endsAt.difference(now).inMilliseconds /
+                                        t.duration.inMilliseconds)
+                                .clamp(0.0, 1.0),
+                      strokeWidth: 2.5,
+                      color: SahbiColors.amber,
+                      backgroundColor: SahbiColors.amber.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '⏱ ${_fmt(t.endsAt.difference(now).isNegative ? Duration.zero : t.endsAt.difference(now))}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: SahbiColors.textPrimary,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: SahbiColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

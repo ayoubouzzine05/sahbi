@@ -111,6 +111,12 @@ class FriendLink extends ChangeNotifier {
   int packetsIn = 0;
   int packetsOut = 0;
 
+  /// When the link started (to tell "nothing received yet" apart).
+  DateTime? startedAt;
+
+  /// The network state for the settings screen.
+  String get networkInfo => transport.info;
+
   String _hex() =>
       _r.nextInt(1 << 32).toRadixString(16).padLeft(8, '0').substring(0, 8);
 
@@ -140,6 +146,7 @@ class FriendLink extends ChangeNotifier {
       return false;
     }
     running = true;
+    startedAt = _clock();
     _sub = transport.incoming.listen(_onPacket);
     _beacon = Timer.periodic(beaconEvery, (_) => tick());
     _send(FriendPacket(id: id, name: myName(), type: FriendType.hi));
@@ -171,6 +178,7 @@ class FriendLink extends ChangeNotifier {
   void tick() {
     if (!running) return;
     _send(FriendPacket(id: id, name: myName(), type: FriendType.hi));
+    notifyListeners(); // packet counters in the settings
     final now = _clock();
     final gone = [
       for (final p in peers.values)

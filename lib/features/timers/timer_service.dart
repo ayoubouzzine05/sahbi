@@ -54,6 +54,15 @@ class TimerService extends ChangeNotifier {
     onDone?.call(e.$1);
   }
 
+  /// Cancels one timer (tap on its countdown); false if it already rang.
+  bool cancel(int id) {
+    final e = _running.remove(id);
+    if (e == null) return false;
+    e.$2.cancel();
+    notifyListeners();
+    return true;
+  }
+
   /// Cancels every timer; returns how many were running.
   int cancelAll() {
     final n = _running.length;

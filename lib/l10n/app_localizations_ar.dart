@@ -1219,7 +1219,7 @@ class L10nAr extends L10n {
 
   @override
   String get friendsSubtitle =>
-      'جوج ميموات فنفس الويفي (ولا الپارطاج) كيلقاو بعضياتهم وكيهضرو. غير سمية الروبو اللي كتمشي.';
+      'جوج ميموات ملي كيشوفو بعضياتهم بالكاميرا كيهضرو بصح بالميكرو. وفنفس الويفي كيلقاو بعضياتهم تاني. غير سمية الروبو اللي كتمشي.';
 
   @override
   String get friendsNone =>
@@ -1249,5 +1249,17 @@ class L10nAr extends L10n {
   @override
   String friendChip(String name) {
     return '$name هنا';
+  }
+
+  @override
+  String get meetChip => 'كنهضر مع ميمو آخر';
+
+  @override
+  String get friendsNothingReceived =>
+      'ما وصل حتى ميساج من تليفون آخر. يمكن الروتور كيبلوكي: جرب الپارطاج ديال واحد من التليفونات، ولا غير حط جوج ميموات قدام بعضياتهم (الكاميرا).';
+
+  @override
+  String friendsNetInfo(String info, int sent, int received) {
+    return 'الويفي: $info · صيفط $sent · وصل $received';
   }
 }

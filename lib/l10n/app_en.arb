@@ -833,7 +833,7 @@
   "@focusChipBreak": {},
   "friendsTitle": "MIMO friends",
   "@friendsTitle": {},
-  "friendsSubtitle": "Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot's name is shared.",
+  "friendsSubtitle": "Two MIMOs that see each other (camera) talk for real with the mic. On the same Wi-Fi they also find each other. Only the robot's name is shared.",
   "@friendsSubtitle": {},
   "friendsNone": "No MIMO nearby yet. Open the app on the other phone, on the same Wi-Fi.",
   "@friendsNone": {},
@@ -860,6 +860,24 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "meetChip": "Talking with another MIMO",
+  "@meetChip": {},
+  "friendsNothingReceived": "Nothing received from another phone yet. The router may block it: try one phone's hotspot, or just put the two MIMOs face to face (camera).",
+  "@friendsNothingReceived": {},
+  "friendsNetInfo": "Wi-Fi: {info} · sent {sent} · received {received}",
+  "@friendsNetInfo": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      },
+      "sent": {
+        "type": "int"
+      },
+      "received": {
+        "type": "int"
       }
     }
   }

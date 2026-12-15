@@ -1229,7 +1229,7 @@ class L10nEn extends L10n {
 
   @override
   String get friendsSubtitle =>
-      'Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot\'s name is shared.';
+      'Two MIMOs that see each other (camera) talk for real with the mic. On the same Wi-Fi they also find each other. Only the robot\'s name is shared.';
 
   @override
   String get friendsNone =>
@@ -1259,5 +1259,17 @@ class L10nEn extends L10n {
   @override
   String friendChip(String name) {
     return '$name is here';
+  }
+
+  @override
+  String get meetChip => 'Talking with another MIMO';
+
+  @override
+  String get friendsNothingReceived =>
+      'Nothing received from another phone yet. The router may block it: try one phone\'s hotspot, or just put the two MIMOs face to face (camera).';
+
+  @override
+  String friendsNetInfo(String info, int sent, int received) {
+    return 'Wi-Fi: $info · sent $sent · received $received';
   }
 }

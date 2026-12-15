@@ -483,3 +483,20 @@ Tests: `test/unit/morocco_test.dart` (42), new chat tests; backend
 - Tests: `step6_focus_test`, `step6_friends_test` (two links over a fake
   network), `step6_udp_test` (real UDP on one machine), `step6_intents_test`,
   plus chat controller and connectivity cases.
+
+### Step 6 follow-up (2026-12-15): MIMOs that see each other, timer countdown, Wi-Fi diagnostics
+- User report: two phones did not find each other; a timer showed no numbers.
+- **Robot meet** (`features/friends/robot_meet.dart`): when the eyes' AI
+  reaction says `robot_friend` (another phone showing a MIMO face, new value
+  in `/v1/vision/react`), MIMO opens the mic, listens 1.5–4 s (maybe the
+  other one is already talking), then says an opener ("MIMO! … ana X, robot
+  b7alek") and keeps a real conversation: each phone hears the other through
+  its mic, its AI answers (app_state says "ROBOT FRIEND MODE"), up to 8 lines
+  or 3 min, then goodbye; 10 min cooldown for the camera. A MIMO that hears
+  "ana robot b7alek" answers as well. "hder m3a sa7bek" with nobody on the
+  Wi-Fi starts the same in-person chat. Needs internet on both phones; no
+  link between the phones. Words of the other robot skip local commands.
+- Wi-Fi link: first hello even in Calm mode, retry every 30 s, settings show
+  the phone's Wi-Fi address and packets sent/received (+ hint when nothing
+  arrives: router isolation → hotspot or camera).
+- Timers: countdown chips on the face (tap = cancel), "(⏱ 05:00)" in the reply.

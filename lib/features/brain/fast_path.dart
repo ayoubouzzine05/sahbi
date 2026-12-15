@@ -723,17 +723,28 @@ class FastLines {
     );
   }
 
+  /// "05:00" / "1:30:00": the countdown shown on screen.
+  static String clock(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+  }
+
   static Line timerSet(Duration d) {
     final w = duration(d);
+    final c = clock(d);
     return Line(
-      darijaAr: 'واخا! درت ليك مينوتير ديال ${w.ar}، ملي يسالي نعيط ليك ⏳',
+      darijaAr:
+          'واخا! درت ليك مينوتير ديال ${w.ar} (⏱ $c)، ملي يسالي نعيط ليك ⏳',
       darijaLatin:
-          'wakha! dert lik minuteur dyal ${w.latin}, mli ysali n3ayet lik ⏳',
-      msa: 'حسنا، ضبطت مؤقتا لمدة ${w.msa} ⏳',
-      fr: "C'est parti : minuteur de ${w.fr}. Je t'appelle quand c'est fini ⏳",
-      en: "Done: a ${w.en} timer. I'll call you when it's over ⏳",
+          'wakha! dert lik minuteur dyal ${w.latin} (⏱ $c), mli ysali n3ayet lik ⏳',
+      msa: 'حسنا، ضبطت مؤقتا لمدة ${w.msa} (⏱ $c) ⏳',
+      fr: "C'est parti : minuteur de ${w.fr} (⏱ $c). Je t'appelle quand c'est fini ⏳",
+      en: "Done: a ${w.en} timer (⏱ $c). I'll call you when it's over ⏳",
       emotion: Emotion.happy,
       intensity: 0.5,
+      // Spoken without the digits.
+      ttsDarija: 'واخا! درت ليك مينوتير ديال ${w.ar}، ملي يسالي نعيط ليك',
     );
   }
 

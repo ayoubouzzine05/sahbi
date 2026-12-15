@@ -94,6 +94,7 @@ FaceAct? reactionAct(Object? reaction) => switch (reaction) {
   'drink' => FaceAct.drink,
   'yuck' => FaceAct.grumpy,
   'surprised' => FaceAct.what,
+  'robot_friend' => FaceAct.handsUp,
   _ => null,
 };
 

@@ -11,6 +11,9 @@ abstract class FriendTransport {
   Future<bool> start();
   void send(FriendPacket p);
   Future<void> stop();
+
+  /// Short state for the settings screen ("192.168.1.23" / an error).
+  String get info;
 }
 
 /// UDP broadcast on the local network: works on the same Wi-Fi or when one
@@ -31,9 +34,20 @@ class UdpFriendTransport implements FriendTransport {
   @override
   Stream<FriendPacket> get incoming => _ctrl.stream;
 
+  List<String> _ips = const [];
+  String? _error;
+
+  @override
+  String get info {
+    if (_error != null) return _error!;
+    if (_socket == null) return 'off';
+    return _ips.isEmpty ? 'no Wi-Fi address' : _ips.join(', ');
+  }
+
   @override
   Future<bool> start() async {
     if (_socket != null) return true;
+    _error = null;
     try {
       await onLock?.call(true);
     } catch (_) {}
@@ -53,8 +67,11 @@ class UdpFriendTransport implements FriendTransport {
         }
       });
       _socket = s;
+      _subnetsAt = null;
+      unawaited(_refreshSubnets());
       return true;
-    } catch (_) {
+    } catch (e) {
+      _error = 'socket: $e'.split('\n').first;
       return false;
     }
   }
@@ -89,10 +106,15 @@ class UdpFriendTransport implements FriendTransport {
     _subnetsAt = now;
     try {
       final list = await NetworkInterface.list(type: InternetAddressType.IPv4);
-      _subnets = subnetBroadcasts([
+      final all = [
         for (final i in list)
           for (final a in i.addresses) a.address,
-      ]);
+      ];
+      _subnets = subnetBroadcasts(all);
+      _ips = [
+        for (final a in all)
+          if (subnetBroadcasts([a]).isNotEmpty) a,
+      ];
     } catch (_) {
       _subnets = const [];
     }

@@ -26,6 +26,9 @@ class _FakeTransport implements FriendTransport {
   Stream<FriendPacket> get incoming => _ctrl.stream;
 
   @override
+  String get info => 'fake';
+
+  @override
   Future<bool> start() async => up = true;
 
   @override

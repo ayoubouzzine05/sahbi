@@ -102,6 +102,9 @@ class SilentFriendTransport implements FriendTransport {
   Stream<FriendPacket> get incoming => _ctrl.stream;
 
   @override
+  String get info => 'fake';
+
+  @override
   Future<bool> start() async => true;
 
   @override

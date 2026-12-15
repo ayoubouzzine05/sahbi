@@ -9,7 +9,7 @@ import { robotNameForPrompt } from './context.js';
  * robot pet would react (scared, love, wow, yummy, hello…) and writes one
  * short line. Image in memory only, never logged.
  */
-export const REACTIONS = ['hello', 'scared', 'love', 'wow', 'yummy', 'drink', 'funny', 'curious', 'yuck', 'surprised'] as const;
+export const REACTIONS = ['hello', 'scared', 'love', 'wow', 'yummy', 'drink', 'funny', 'curious', 'yuck', 'surprised', 'robot_friend'] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
 export const ReactRequestSchema = z.object({
@@ -62,6 +62,7 @@ export function reactSystem(req: ReactRequest): string {
     '- curious: a clear new object held up close to show you (book, phone, pen, tool…): name it and ask or say one fun thing.',
     '- yuck: something dirty or smelly (old socks, trash, a dirty plate).',
     '- surprised: something unexpected.',
+    '- robot_friend: ANOTHER ROBOT LIKE YOU in front of you: a phone or tablet screen showing a cartoon robot face (two big glowing turquoise/green eyes, maybe a small mouth, on a very dark screen), or a small toy robot with a face. This is another MIMO: always react with robot_friend (even if it was in the recent reactions); say a short excited hello to it ("wa3! robot b7ali!"). The app then starts a real conversation between the two robots.',
     'Do NOT react (react=false) to: an empty room, a wall, a ceiling, a blurry or dark frame, a person just sitting or passing far away, the same thing as the recent reactions, or anything boring. When in doubt, do not react. Most frames should be react=false.',
     'Privacy and kindness: never say who a person is or guess their identity, age, origin or religion; never comment on someone\'s body or looks except a kind compliment on a smile or a funny hat; never be mean.',
     req.mood === 'sulking'
@@ -93,6 +94,7 @@ const DEFAULT_EMOTION: Record<Reaction, NonNullable<ReactResult['emotion']>> = {
   curious: 'curious',
   yuck: 'angry',
   surprised: 'surprised',
+  robot_friend: 'happy',
 };
 
 /** Pulls the JSON out of the model reply; anything unclear = no reaction. */

@@ -24,6 +24,7 @@ class TogetherSkills {
     required this.breakMinutes,
     required this.friendsEnabled,
     required this.timersRunning,
+    this.talkInPerson,
     this.parser = const TogetherParser(),
   });
 
@@ -35,6 +36,10 @@ class TogetherSkills {
   final int Function() breakMinutes;
   final bool Function() friendsEnabled;
   final bool Function() timersRunning;
+
+  /// Starts a real (mic + AI) chat with the MIMO in front of this one;
+  /// false when it cannot (offline, busy…).
+  final bool Function()? talkInPerson;
   final TogetherParser parser;
 
   TogetherReply? handle(String text) {
@@ -81,12 +86,19 @@ class TogetherSkills {
       : FocusLines.notRunning;
 
   TogetherReply _chat(String? script) {
+    if (!friendsEnabled()) return const TogetherReply(friendsOff);
     final link = friends();
-    if (!friendsEnabled() || link == null || !link.running) {
-      return const TogetherReply(friendsOff);
+    final nearby = link != null && link.running && link.friends.isNotEmpty;
+    if (link != null && link.talking) {
+      return const TogetherReply(alreadyTalking);
     }
-    if (link.friends.isEmpty) return const TogetherReply(noFriend);
-    if (link.talking) return const TogetherReply(alreadyTalking);
+    if (!nearby) {
+      // Not on the same Wi-Fi: talk for real to the MIMO in front of us
+      // (its voice through the mic, our AI answers).
+      final p = talkInPerson;
+      if (p != null && p()) return const TogetherReply(null);
+      return const TogetherReply(noFriend);
+    }
     // No extra line: MIMO's first words to its friend are the answer.
     return TogetherReply(null, after: () => link.chat(scriptId: script));
   }
@@ -179,11 +191,11 @@ class TogetherSkills {
   );
 
   static const noFriend = Line(
-    darijaAr: 'ما لقيت حتى ميمو حدانا. خاص التليفون لاخر يكون فاتح التطبيق وفنفس الويفي (ولا كونيكطي للپارطاج ديالك).',
-    darijaLatin: 'Ma l9it 7ta MIMO 7dana. Khass ttilifoun lakhor ykoun fate7 l-app w f nfs l-wifi (wla connecté l partage dyalk).',
-    msa: 'لم أجد أي ميمو قريب. يجب أن يكون التطبيق مفتوحا على الهاتف الآخر وعلى نفس الويفي.',
-    fr: 'Je ne trouve aucun MIMO. L’autre téléphone doit avoir l’app ouverte, sur le même Wi-Fi (ou ton partage de connexion).',
-    en: 'I can’t find another MIMO. The other phone needs the app open on the same Wi-Fi (or your hotspot).',
+    darijaAr: 'ما نقدرش نهضر معاه دابا (خاصني الأنترنيت). حط ميمو لاخر قدامي باش نشوفو بعضياتنا بالكاميرا، ولا ديرو التليفونين فنفس الويفي.',
+    darijaLatin: 'Ma n9derch nhder m3ah daba (khassni internet). 7ett MIMO lakhor 9dami bach nchoufo b3diyatna b camera, wla diro ttilifounat f nfs l-wifi.',
+    msa: 'لا أستطيع التحدث معه الآن (أحتاج الإنترنت). ضع ميمو الآخر أمامي، أو اجعل الهاتفين على نفس الويفي.',
+    fr: 'Je ne peux pas lui parler maintenant (il me faut internet). Mets l’autre MIMO face à moi, ou les deux téléphones sur le même Wi-Fi.',
+    en: 'I can’t talk to it right now (I need internet). Put the other MIMO in front of me, or both phones on the same Wi-Fi.',
     emotion: Emotion.sad,
     intensity: 0.4,
   );

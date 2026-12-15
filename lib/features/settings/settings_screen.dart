@@ -1139,6 +1139,22 @@ class _FriendsNearby extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            l.friendsNetInfo(link.networkInfo, link.packetsOut, link.packetsIn),
+            style: const TextStyle(
+              fontSize: 11,
+              color: SahbiColors.textSecondary,
+            ),
+          ),
+          if (link.running &&
+              link.packetsIn == 0 &&
+              link.startedAt != null &&
+              DateTime.now().difference(link.startedAt!) >
+                  const Duration(seconds: 20))
+            Text(
+              l.friendsNothingReceived,
+              style: const TextStyle(fontSize: 12, color: SahbiColors.amber),
+            ),
           if (!link.running)
             Text(
               l.friendsNoNetwork,

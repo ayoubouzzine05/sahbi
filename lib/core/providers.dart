@@ -53,6 +53,7 @@ import '../features/focus/focus_lines.dart';
 import '../features/focus/focus_session.dart';
 import '../features/friends/friend_link.dart';
 import '../features/friends/friend_transport.dart';
+import '../features/friends/robot_meet.dart';
 import '../features/together/together_skills.dart';
 import '../features/vision/robot_eyes.dart';
 import '../features/vision/vision_controller.dart';
@@ -595,6 +596,15 @@ final ChangeNotifierProvider<RobotEyes> robotEyesProvider =
           if (r['react'] != true || text is! String || text.isEmpty) return;
           // The user may have started talking meanwhile: their turn first.
           if (busy()) return;
+          // Another MIMO in front of the camera: a real chat, mic open.
+          if (r['reaction'] == 'robot_friend') {
+            ref.read(actionLogProvider).add('perception', 'eyes.robot', '');
+            if (s.friendsEnabled) {
+              c.play(FaceAct.handsUp);
+              ref.read(robotMeetProvider).sawRobot();
+              return;
+            }
+          }
           final subject = r['subject_en'];
           if (subject is String && subject.isNotEmpty) {
             recent.add(subject);
@@ -751,6 +761,11 @@ final ChangeNotifierProvider<ConversationSession> conversationProvider =
           text,
           robotName: ref.read(settingsProvider).robotName,
         )) {
+          return;
+        }
+        // Two MIMOs talking: the other robot's lines (and the goodbye).
+        if (ref.read(settingsProvider).friendsEnabled &&
+            ref.read(robotMeetProvider).onHeard(text)) {
           return;
         }
         unawaited(chat.send(text));
@@ -1639,7 +1654,8 @@ final ChangeNotifierProvider<FriendLink> friendLinkProvider =
     ChangeNotifierProvider<FriendLink>((ref) {
       final companion = ref.read(companionProvider);
       final wake = ref.read(wakeNameProvider);
-      final link = FriendLink(
+      late final FriendLink link;
+      link = FriendLink(
         transport: ref.read(friendTransportProvider),
         myName: () => ref.read(settingsProvider).displayRobotName('MIMO'),
         speak: (line, act) async {
@@ -1663,13 +1679,14 @@ final ChangeNotifierProvider<FriendLink> friendLinkProvider =
               !ref.read(focusSessionProvider).quiet &&
               !ref.read(sensePlayProvider).muted &&
               !companion.idle.asleep &&
-              !companion.temper.sulking;
+              !companion.temper.sulking &&
+              !ref.read(robotMeetProvider).active;
         },
         mayStart: () {
           final s = ref.read(settingsProvider);
-          return s.talksOnItsOwn &&
-              !s.calmMode &&
-              !companion.behavior.scheduler.quietNow();
+          if (companion.behavior.scheduler.quietNow()) return false;
+          // The very first hello to a new friend is said even in Calm mode.
+          return (s.talksOnItsOwn && !s.calmMode) || link.chats == 0;
         },
         log: (w, d) => ref.read(actionLogProvider).add('friends', w, d),
       );
@@ -1701,15 +1718,66 @@ final ChangeNotifierProvider<FriendLink> friendLinkProvider =
       }
 
       apply(ref.read(settingsProvider).friendsEnabled);
+      // The network may come later (Wi-Fi joined after the app started).
+      final retry = Timer.periodic(const Duration(seconds: 30), (_) {
+        apply(ref.read(settingsProvider).friendsEnabled);
+      });
       ref.listen<AppSettings>(
         settingsProvider,
         (_, s) => apply(s.friendsEnabled),
       );
       ref.onDispose(() {
+        retry.cancel();
         link.removeListener(onChange);
         if (suspended) wake.resume();
       });
       return link;
+    });
+
+/// Two MIMOs that see each other talk for real (camera + mic + AI).
+final ChangeNotifierProvider<RobotMeet> robotMeetProvider =
+    ChangeNotifierProvider<RobotMeet>((ref) {
+      final companion = ref.read(companionProvider);
+      final voice = ref.read(voiceControllerProvider);
+      final m = RobotMeet(
+        say: (line) => ref
+            .read(chatControllerProvider)
+            .sayLocal(line, robotInitiated: true),
+        startConversation: ({required listenNow}) => ref
+            .read(conversationProvider)
+            .start(robotInitiated: false, listenNow: listenNow),
+        endConversation: () => ref.read(conversationProvider).end(),
+        cancelListening: voice.cancelListening,
+        canStart: () {
+          final s = ref.read(settingsProvider);
+          final net = ref.read(connectivityProvider).value;
+          final link = s.friendsEnabled ? ref.read(friendLinkProvider) : null;
+          return s.friendsEnabled &&
+              s.sendToAi &&
+              net.online &&
+              !ref.read(chatControllerProvider).busy &&
+              !ref.read(musicControllerProvider).playing &&
+              !ref.read(gameProvider).active &&
+              !ref.read(focusSessionProvider).quiet &&
+              !ref.read(sensePlayProvider).muted &&
+              !companion.idle.asleep &&
+              link?.talking != true;
+        },
+        myName: () => ref.read(settingsProvider).displayRobotName('MIMO'),
+        onFinished: (heard) {
+          if (heard > 0) _note(ref, DiaryKind.friend, 'MIMO');
+        },
+        log: (w, d) => ref.read(actionLogProvider).add('friends', w, d),
+      );
+      // The conversation ended (silence, "safi sir"): so did the chat.
+      final convo = ref.read(conversationProvider);
+      void onConvo() {
+        if (!convo.active) m.conversationEnded();
+      }
+
+      convo.addListener(onConvo);
+      ref.onDispose(() => convo.removeListener(onConvo));
+      return m;
     });
 
 /// Answers the step 6 commands (focus, friends, sums, offline skills).
@@ -1720,6 +1788,12 @@ final togetherSkillsProvider = Provider<TogetherSkills>((ref) {
     focusMinutes: () => ref.read(settingsProvider).focusMinutes,
     breakMinutes: () => ref.read(settingsProvider).breakMinutes,
     friendsEnabled: () => ref.read(settingsProvider).friendsEnabled,
+    talkInPerson: () {
+      final m = ref.read(robotMeetProvider);
+      if (m.active || !m.canStart()) return false;
+      unawaited(m.askedToTalk());
+      return true;
+    },
     timersRunning: () =>
         ref.read(chatControllerProvider).timers.timers.isNotEmpty,
   );
@@ -1728,6 +1802,9 @@ final togetherSkillsProvider = Provider<TogetherSkills>((ref) {
 final togetherHooksProvider = Provider<TogetherHooks>((ref) {
   return TogetherHooks(
     handle: (t) => ref.read(togetherSkillsProvider).handle(t),
+    appState: () => ref.read(settingsProvider).friendsEnabled
+        ? ref.read(robotMeetProvider).appState()
+        : null,
     onUserText: () {
       if (ref.read(settingsProvider).friendsEnabled) {
         ref.read(friendLinkProvider).interrupt();

@@ -177,6 +177,33 @@ void main() {
       expect(s.handle('fin sa7bek?'), isNull, reason: 'the AI answers');
     });
 
+    test('no friend on the Wi-Fi: MIMO talks for real to the one in front', () {
+      focus = FocusSession();
+      addTearDown(focus.dispose);
+      var inPerson = 0;
+      var possible = true;
+      final s = TogetherSkills(
+        focus: focus,
+        friends: () => null,
+        focusMinutes: () => 25,
+        breakMinutes: () => 5,
+        friendsEnabled: () => true,
+        timersRunning: () => false,
+        talkInPerson: () {
+          inPerson++;
+          return possible;
+        },
+      );
+      final r = s.handle('hder m3a sa7bek')!;
+      expect(r.line, isNull, reason: 'the opener is the answer');
+      expect(inPerson, 1);
+      possible = false;
+      expect(
+        s.handle('hder m3a mimo lakhor')!.line,
+        same(TogetherSkills.noFriend),
+      );
+    });
+
     test('anything else goes on to the normal pipeline', () {
       final s = make();
       expect(s.handle('3awd lia chi 7ikaya'), isNull);

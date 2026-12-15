@@ -414,6 +414,13 @@ class ChatController extends ChangeNotifier {
       companion.show(userTone, hold: const Duration(seconds: 4));
     }
 
+    // Two MIMOs talking for real: the other robot's line goes straight to
+    // the AI (no local commands, games or timers from its words).
+    if (_togetherState() != null) {
+      await _askBrain(text);
+      return;
+    }
+
     // Character: an insult makes him sulk, sorry / "kanbghik" makes up.
     switch (companion.temper.heard(text)) {
       case TemperChange.insulted:
@@ -951,6 +958,7 @@ class ChatController extends ChangeNotifier {
         'app_state': _cap(
           600,
           [
+            ?_togetherState(),
             music.playing
                 ? 'music playing: ${music.snapshot.current?.title ?? ''}'
                 : 'idle',
@@ -966,6 +974,15 @@ class ChatController extends ChangeNotifier {
   }
 
   static String _cap(int n, String s) => s.length > n ? s.substring(0, n) : s;
+
+  String? _togetherState() {
+    try {
+      final s = together?.appState?.call();
+      return s == null || s.isEmpty ? null : s;
+    } catch (_) {
+      return null;
+    }
+  }
 
   String? _memoryState() {
     try {
@@ -1374,13 +1391,16 @@ class ChatController extends ChangeNotifier {
 /// What the chat needs from the memory features (roadmap step 5).
 /// Step 6 skills answered on the phone (see TogetherSkills).
 class TogetherHooks {
-  const TogetherHooks({required this.handle, this.onUserText});
+  const TogetherHooks({required this.handle, this.onUserText, this.appState});
 
   /// A local answer for this text, or null (then the normal pipeline runs).
   final TogetherReply? Function(String text) handle;
 
   /// The user said something (stops a chat between two MIMOs).
   final void Function()? onUserText;
+
+  /// Told to the AI first (e.g. "the voice is another robot").
+  final String? Function()? appState;
 }
 
 class MemoryHooks {

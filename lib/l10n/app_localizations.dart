@@ -2370,7 +2370,7 @@ abstract class L10n {
   /// No description provided for @friendsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Two MIMOs on the same Wi-Fi (or hotspot) find each other and chat. Only the robot\'s name is shared.'**
+  /// **'Two MIMOs that see each other (camera) talk for real with the mic. On the same Wi-Fi they also find each other. Only the robot\'s name is shared.'**
   String get friendsSubtitle;
 
   /// No description provided for @friendsNone.
@@ -2420,6 +2420,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{name} is here'**
   String friendChip(String name);
+
+  /// No description provided for @meetChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Talking with another MIMO'**
+  String get meetChip;
+
+  /// No description provided for @friendsNothingReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing received from another phone yet. The router may block it: try one phone\'s hotspot, or just put the two MIMOs face to face (camera).'**
+  String get friendsNothingReceived;
+
+  /// No description provided for @friendsNetInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi: {info} · sent {sent} · received {received}'**
+  String friendsNetInfo(String info, int sent, int received);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

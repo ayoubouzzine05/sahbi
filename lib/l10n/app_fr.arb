@@ -389,7 +389,7 @@
   "@focusChipBreak": {},
   "friendsTitle": "Amis MIMO",
   "@friendsTitle": {},
-  "friendsSubtitle": "Deux MIMO sur le même Wi-Fi (ou partage de connexion) se trouvent et discutent. Seul le nom du robot est partagé.",
+  "friendsSubtitle": "Deux MIMO qui se voient (caméra) se parlent vraiment avec le micro. Sur le même Wi-Fi ils se trouvent aussi. Seul le nom du robot est partagé.",
   "@friendsSubtitle": {},
   "friendsNone": "Aucun MIMO à côté. Ouvre l'app sur l'autre téléphone, sur le même Wi-Fi.",
   "@friendsNone": {},
@@ -416,6 +416,24 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "meetChip": "Je parle avec un autre MIMO",
+  "@meetChip": {},
+  "friendsNothingReceived": "Rien reçu d'un autre téléphone. Le routeur bloque peut-être : essaie le partage de connexion d'un téléphone, ou mets les deux MIMO face à face (caméra).",
+  "@friendsNothingReceived": {},
+  "friendsNetInfo": "Wi-Fi : {info} · envoyés {sent} · reçus {received}",
+  "@friendsNetInfo": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      },
+      "sent": {
+        "type": "int"
+      },
+      "received": {
+        "type": "int"
       }
     }
   }
